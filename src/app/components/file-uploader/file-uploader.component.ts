@@ -1,22 +1,35 @@
-import { Component, EventEmitter, OnDestroy, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import * as mammoth from 'mammoth';
 import * as pdfjsLib from 'pdfjs-dist';
 import { OcrService } from '../../services/ocr.service';
 
 try {
+  const baseUri = typeof document !== 'undefined' ? document.baseURI : '/';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('assets/pdfjs/pdf.worker.min.js', baseUri).href;
+} catch (e) {
   const ver = (pdfjsLib as any).version || '3.11.174';
   pdfjsLib.GlobalWorkerOptions.workerSrc =
     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + ver + '/pdf.worker.min.js';
-} catch (e) {
-  console.warn('pdfjs worker config fallback:', e);
 }
 
-/** Sayfada bundan az karakter varsa taranmış/görsel (raster) sayfa sayılır */
+/** Pages with fewer extracted characters are treated as scanned/raster pages for OCR */
 const TEXT_LAYER_MIN_CHARS = 20;
 
-/** OCR için canvas render ölçeği — 3x ≈ 216 DPI, LSTM motoru için optimal */
+/** 3x render scale (~216 DPI) for accurate LSTM OCR */
 const OCR_CANVAS_SCALE = 3;
+
+const PLAIN_TEXT_EXTS = new Set([
+  'txt', 'csv', 'tsv', 'md', 'markdown', 'json', 'xml', 'yaml', 'yml', 'log', 'html', 'htm'
+]);
+
+const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tiff', 'tif']);
+
+export interface ExtractedFileInfo {
+  name: string;
+  ext: string;
+  text: string;
+}
 
 @Component({
   selector: 'app-file-uploader',
@@ -25,7 +38,12 @@ const OCR_CANVAS_SCALE = 3;
   templateUrl: './file-uploader.component.html',
 })
 export class FileUploaderComponent implements OnDestroy {
+  @Input() dropTitle = 'Drop document here or click to select';
+  @Input() dropLoading = 'Reading file...';
+  @Input() dropTypes = 'PDF, DOCX, TXT, CSV, MD, JSON or Images (PNG, JPG, WebP)';
+
   @Output() textExtracted = new EventEmitter<string>();
+  @Output() fileProcessed = new EventEmitter<ExtractedFileInfo>();
 
   public isDragging = false;
   public fileName: string | null = null;
@@ -61,8 +79,13 @@ export class FileUploaderComponent implements OnDestroy {
   }
 
   public onFileSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) this.processFile(file);
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) {
+      this.processFile(file);
+      // Reset input so uploading the same file again triggers change
+      input.value = '';
+    }
   }
 
   public async processFile(file: File): Promise<void> {
@@ -73,39 +96,36 @@ export class FileUploaderComponent implements OnDestroy {
     this.ocrProgress = 0;
 
     try {
-      const ext = file.name.split('.').pop()?.toLowerCase() || '';
+      const ext = file.name.split('.').pop()?.toLowerCase() || 'txt';
 
-      // 1. Düz Metin / CSV
-      if (ext === 'txt' || ext === 'csv') {
-        this.emitText(await file.text());
+      if (PLAIN_TEXT_EXTS.has(ext)) {
+        const text = await file.text();
+        this.emitText(file.name, ext, text);
 
-      // 2. Word Belgesi (.docx)
       } else if (ext === 'docx') {
         const ab = await file.arrayBuffer();
         const result = await mammoth.extractRawText({ arrayBuffer: ab });
-        this.emitText(result.value || '');
+        this.emitText(file.name, ext, result.value || '');
 
-      // 3. PDF Dosyası (Hibrit Metin + Taranmış OCR Desteği)
       } else if (ext === 'pdf') {
         const text = await this.processPdf(await file.arrayBuffer());
-        this.emitText(text);
+        this.emitText(file.name, ext, text);
 
-      // 4. Doğrudan Resim Dosyaları (PNG, JPG, JPEG, WEBP, BMP, TIFF) -> Doğrudan OCR
-      } else if (['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tiff'].includes(ext)) {
-        this.ocrStatus = 'Görsel OCR motoruna aktarılıyor...';
+      } else if (IMAGE_EXTS.has(ext)) {
+        this.ocrStatus = 'OCR motoru hazırlanıyor...';
         await this.ocr.init((status, progress) => {
           this.ocrStatus = status;
           this.ocrProgress = Math.round(progress * 100);
         });
         const ocrRes = await this.ocr.recognizeImageFile(file);
-        this.emitText(ocrRes.text);
+        this.emitText(file.name, ext, ocrRes.text);
 
       } else {
-        throw new Error('Desteklenmeyen dosya türü. Lütfen .pdf, .docx, .txt, .csv veya resim dosyası (.png, .jpg vb.) kullanın.');
+        throw new Error(`Unsupported file format (.${ext}). Supported: PDF, DOCX, TXT, CSV, MD, JSON, YAML, PNG, JPG, WebP.`);
       }
     } catch (err: any) {
-      console.error('[FileUploader] Hata:', err);
-      this.errorMessage = err?.message ?? 'Dosyadan metin çıkarılamadı.';
+      console.error('[FileUploader] Error:', err);
+      this.errorMessage = err?.message ?? 'Failed to extract text from file.';
     } finally {
       this.isLoading = false;
       this.ocrStatus = '';
@@ -126,7 +146,6 @@ export class FileUploaderComponent implements OnDestroy {
     }
     const pageResults: PageResult[] = [];
 
-    // 1. Adım: Tüm sayfaları analiz et, metin katmanını oku ve görsel sayfaları işaretle
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const textContent = await page.getTextContent();
@@ -144,9 +163,8 @@ export class FileUploaderComponent implements OnDestroy {
       pageResults.push({ pageNum: i, text: rawText, isRaster, pdfPage: page });
     }
 
-    // 2. Adım: Görsel/taranmış sayfa varsa OCR motorunu hazırla
     if (needsOcr) {
-      this.ocrStatus = 'Gelişmiş OCR motoru hazırlanıyor (TR + EN)...';
+      this.ocrStatus = 'OCR (TR + EN) hazırlanıyor...';
       this.ocrProgress = 0;
       try {
         await this.ocr.init((status, progress) => {
@@ -154,11 +172,10 @@ export class FileUploaderComponent implements OnDestroy {
           this.ocrProgress = Math.round(progress * 100);
         });
       } catch (initErr) {
-        console.warn('[FileUploader] OCR motoru başlatılamadı:', initErr);
+        console.warn('[FileUploader] OCR init failed:', initErr);
       }
     }
 
-    // 3. Adım: Sayfaları sırayla işle
     for (const { pageNum, text, isRaster, pdfPage } of pageResults) {
       if (!isRaster) {
         pageTexts.push(text);
@@ -166,25 +183,21 @@ export class FileUploaderComponent implements OnDestroy {
       }
 
       let ocrText = '';
-
-      // Taranmış sayfa: Yüksek DPI render + Görüntü Ön İşleme + OCR
       if (this.ocr.isReady) {
         try {
-          this.ocrStatus = `Sayfa ${pageNum}/${pdf.numPages} — Ön işleme & OCR taranıyor...`;
+          this.ocrStatus = `Page ${pageNum}/${pdf.numPages} — OCR...`;
           ocrText = await this.renderAndRecognize(pdfPage, pageNum);
         } catch (ocrErr) {
-          console.warn(`[FileUploader] ${pageNum}. sayfada OCR hatası:`, ocrErr);
+          console.warn(`[FileUploader] OCR failed on page ${pageNum}:`, ocrErr);
         }
       }
 
-      // Fallback 1: PDF Erişilebilirlik Ek Açıklamaları (Annotations)
       if (!ocrText.trim()) {
-        ocrText = await this.extractAnnotationText(pdfPage, pageNum);
+        ocrText = await this.extractAnnotationText(pdfPage);
       }
 
-      // Fallback 2: Yapılandırılmış Belirteç
       if (!ocrText.trim()) {
-        ocrText = `[Taranmış Sayfa ${pageNum} — Metin katmanı veya OCR çıktısı boş]`;
+        ocrText = `[Scanned Page ${pageNum} — No text layer or OCR output]`;
       }
 
       pageTexts.push(ocrText);
@@ -200,17 +213,16 @@ export class FileUploaderComponent implements OnDestroy {
     canvas.height = Math.floor(viewport.height);
 
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) throw new Error('Canvas 2D context oluşturulamadı.');
+    if (!ctx) throw new Error('Could not initialize 2D canvas context.');
 
     await pdfPage.render({ canvasContext: ctx, viewport }).promise;
 
-    // Gelişmiş ön işleme aktif (enhance = true)
     const result = await this.ocr.recognizeCanvas(canvas, true);
-    console.info(`[OCR] Sayfa ${pageNum}: Başarı Güveni = %${result.confidence}`);
+    console.info(`[OCR] Page ${pageNum}: confidence = ${result.confidence}%`);
     return result.text;
   }
 
-  private async extractAnnotationText(pdfPage: any, _pageNum: number): Promise<string> {
+  private async extractAnnotationText(pdfPage: any): Promise<string> {
     const lines: string[] = [];
     try {
       const annotations = await pdfPage.getAnnotations();
@@ -223,7 +235,8 @@ export class FileUploaderComponent implements OnDestroy {
     return lines.join('\n');
   }
 
-  private emitText(text: string): void {
+  private emitText(name: string, ext: string, text: string): void {
     this.textExtracted.emit(text);
+    this.fileProcessed.emit({ name, ext, text });
   }
 }

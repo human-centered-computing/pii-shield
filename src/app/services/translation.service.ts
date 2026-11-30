@@ -55,6 +55,19 @@ export interface UiTranslations {
   processingAiBtn: string;
   demaskedOutputTitle: string;
   downloadTxtBtn: string;
+  aiNerLabel: string;
+  downloadMaskedBtn: string;
+  copyForAiBtn: string;
+  copiedForAiBtn: string;
+  exportDictBtn: string;
+  importDictBtn: string;
+  clearDictBtn: string;
+  aiProviderLabel: string;
+  modelPlaceholder: string;
+  endpointPlaceholder: string;
+  rawAiViewBtn: string;
+  demaskedAiViewBtn: string;
+  restoredTokensLabel: string;
   sampleText: string;
   samplePrompt: string;
 }
@@ -82,7 +95,7 @@ export class TranslationService {
       charsLabel: 'karakter',
       fileDropTitle: 'Belge sürükleyin veya tıklayarak seçin',
       fileDropLoading: 'Dosya okunuyor...',
-      fileDropTypes: '.txt, .csv, .docx ve .pdf desteklenir',
+      fileDropTypes: '.pdf, .docx, .txt, .csv, .md, .json ve görseller (.png, .jpg) desteklenir',
       rawTextLabel: 'Veya ham belge metnini doğrudan yazın / yapıştırın:',
       rawTextPlaceholder: 'Ad soyad, e-posta, telefon veya şirket içeren metin yazın...',
       maskedHeader: 'Anonimleştirilmiş Güvenli Bağlam (Sağ Panel)',
@@ -118,6 +131,19 @@ export class TranslationService {
       processingAiBtn: 'İşleniyor...',
       demaskedOutputTitle: 'Gerçek Kişisel Verilerle Çözülmüş Yapay Zeka Yanıtı:',
       downloadTxtBtn: 'Metin Olarak İndir (.txt)',
+      aiNerLabel: 'AI NER (BERT)',
+      downloadMaskedBtn: 'Maskeli İndir',
+      copyForAiBtn: 'AI Prompt + Maskeli Kopyala',
+      copiedForAiBtn: 'AI İçin Kopyalandı!',
+      exportDictBtn: 'Anahtar İndir (.json)',
+      importDictBtn: 'Anahtar Yükle',
+      clearDictBtn: 'Temizle',
+      aiProviderLabel: 'Yapay Zeka Sağlayıcısı:',
+      modelPlaceholder: 'Model (örn. gemini-2.5-flash)',
+      endpointPlaceholder: 'Endpoint URL (örn. http://localhost:11434/v1/chat/completions)',
+      rawAiViewBtn: 'AI Ham Çıktısı [TOKEN]',
+      demaskedAiViewBtn: 'Geri Çözülmüş Çıktı',
+      restoredTokensLabel: 'maske geri yüklendi',
       sampleText: `ADVANCED SENTETİK KİŞİSEL VERİ STRES TESTİ
 PII / KVKK / DLP / OCR / NER / redaksiyon sistemleri için zorlaştırılmış test dokümanı
 
@@ -280,7 +306,7 @@ Banka Banka kelimesi başlıkta tek başına MASKELENMEMELİ`,
       charsLabel: 'characters',
       fileDropTitle: 'Drop document here or click to select',
       fileDropLoading: 'Reading file...',
-      fileDropTypes: '.txt, .csv, .docx and .pdf supported',
+      fileDropTypes: '.pdf, .docx, .txt, .csv, .md, .json and images (.png, .jpg) supported',
       rawTextLabel: 'Or type / paste raw document text directly:',
       rawTextPlaceholder: 'Enter text containing names, emails, phones, or corporate data...',
       maskedHeader: 'Anonymized Safe Context (Right Panel)',
@@ -316,6 +342,19 @@ Banka Banka kelimesi başlıkta tek başına MASKELENMEMELİ`,
       processingAiBtn: 'Processing...',
       demaskedOutputTitle: 'Demasked AI Response with Original Personal Data:',
       downloadTxtBtn: 'Download as Text (.txt)',
+      aiNerLabel: 'AI NER (BERT)',
+      downloadMaskedBtn: 'Download Masked',
+      copyForAiBtn: 'Copy AI Prompt + Masked',
+      copiedForAiBtn: 'Copied for AI!',
+      exportDictBtn: 'Export Key (.json)',
+      importDictBtn: 'Import Key',
+      clearDictBtn: 'Clear',
+      aiProviderLabel: 'AI Provider:',
+      modelPlaceholder: 'Model (e.g. gemini-2.5-flash)',
+      endpointPlaceholder: 'Endpoint URL (e.g. http://localhost:11434/v1/chat/completions)',
+      rawAiViewBtn: 'AI Raw Output [TOKEN]',
+      demaskedAiViewBtn: 'Restored Output',
+      restoredTokensLabel: 'tokens restored',
       sampleText: `ADVANCED SYNTHETIC PERSONAL DATA STRESS TEST
 Hardened test document for PII / KVKK / DLP / OCR / NER / redaction systems
 

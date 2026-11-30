@@ -1,11 +1,14 @@
 {
   "name": "pii-shield",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "description": "Client-side PII masking, OCR, and AI demasking gateway for privacy-preserving LLM usage",
+  "license": "AGPL-3.0",
   "private": true,
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:gh-pages": "ng build --configuration production --base-href /pii-shield/",
     "watch": "ng build --watch --configuration development"
   },
   "dependencies": {

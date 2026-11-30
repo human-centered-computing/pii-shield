@@ -9,6 +9,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NG_CLI_ANALYTICS: false
 
     steps:
     - name: Checkout repository
@@ -23,5 +25,8 @@ jobs:
     - name: Install dependencies
       run: npm ci
 
-    - name: Build production bundle
-      run: npm run build -- --configuration production
+    - name: Run PII masking & demasking audit
+      run: node test_pii_suite.js
+
+    - name: Build production bundle (GitHub Pages base-href)
+      run: npx ng build --configuration production --base-href /pii-shield/

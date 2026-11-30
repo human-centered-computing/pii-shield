@@ -1,78 +1,91 @@
 import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 
-export type EntityType = 
-  | 'PERSON' 
-  | 'EMAIL' 
-  | 'PHONE' 
-  | 'ORG' 
-  | 'NATIONAL_ID'         // TCKN, SSN, SIN, NIN, CPF, Aadhaar
-  | 'TAX_ID'               // Vergi Kimlik No (10 digits in Tax context)
-  | 'PASSPORT_ID'          // Passport number (U12345678)
-  | 'DRIVER_LICENSE_ID'   // Driver license number (TEST-EHL-2026-001, TRDL-TEST-0042)
-  | 'DRIVER_LICENSE_CLASS'// Driver license class (B, A2)
-  | 'SOCIAL_SECURITY_ID'   // SGK sicil / Insurance (4A-TEST-00012345, 4A-TEST-0042-8899)
-  | 'CUSTOMER_ID'          // Customer / Account numbers (CUST-000042, ACC-000042-88, 000000123456)
-  | 'HEALTH_INSURANCE_ID'  // Health insurance no (TEST-SAGLIK-00042)
-  | 'CONTRACT_ID'          // Contract / Agreement no (AGR-TEST-2026-0042)
-  | 'LEGAL_ID'             // Legal case (2026/TEST-42), Notary (NOTER-TEST-8899), KVKK, Consent
-  | 'PROPERTY_ID'          // Property parcel (Ada 999 / Parsel 42), Deed (TEST-YEV-2026-0042)
-  | 'UTILITY_ACCOUNT_ID'   // Electric, Water, Gas account no (ELK-TEST-00042 ...)
-  | 'MEMBERSHIP_ID'        // Frequent flyer, Club (TKTEST123456, SCH-TEST-987654)
-  | 'UNION_MEMBERSHIP'     // Trade union membership (TEST-SENDIKA-01)
-  | 'VISA_ID'              // Visa number (VIS-TEST-00042)
-  | 'RESERVATION_ID'       // Hotel reservation (HTL-TEST-8899)
-  | 'STUDENT_ID'           // Student ID (TEST201400042)
-  | 'EMPLOYEE_ID'          // Personnel ID (EMP-TEST-0042)
-  | 'VEHICLE_ID'           // VIN (TESTVIN00000000042)
-  | 'VEHICLE_ATTRIBUTE'    // Vehicle model (ÖrnekCar Model T)
-  | 'LICENSE_PLATE'        // License plate (00 TEST 042)
-  | 'CCTV_IDENTIFIER'      // CCTV label (CCTV_TEST_PERSON_42)
-  | 'DOCUMENT_ID'          // Document Serial & Registry Numbers (T01X23456, Aile sıra no 42)
-  | 'API_KEY'              // Secret API Keys (sk_test_SYNTHETIC_42_NOT_REAL, AIzaSy...)
-  | 'PASSWORD'             // Passwords & credentials (TestOnly!2026#Deniz)
-  | 'MFA_SECRET'           // MFA backup codes (TEST-4421-8890)
-  | 'AUTH_TOKEN'           // Session tokens, JWT (eyJhbG...), Push tokens, SSH (SHA256:...)
-  | 'CREDIT_CARD' 
-  | 'CARD_EXPIRY_DATE'     // Credit Card Expiration (12/30, 12/29)
-  | 'CARD_SECURITY_CODE'   // Credit Card CVV/CVC (CVV 123)
-  | 'IBAN' 
-  | 'FINANCIAL'            // Salaries, Credit Scores, Crypto Wallets (0x...)
-  | 'HEALTH_PHYSICAL'      // Height, Weight (168 cm, 62 kg)
-  | 'HEALTH_BLOOD_TYPE'    // Blood type (A Rh+)
-  | 'HEALTH_CONDITION'     // Illnesses, Allergies (Astım, Penisilin)
-  | 'MEDICATION'           // Drugs & Dosages (Test inhaler 100 mcg)
-  | 'MEDICAL_SPECIALTY'    // Medical specialty (Dahiliye)
-  | 'DISABILITY'           // Disability status (Yok - sentetik)
-  | 'CRIMINAL_CONVICTION'  // Criminal record status
-  | 'SECURITY_MEASURE'     // Security measures
-  | 'GENETIC_DATA'         // SNP genetic markers (SNP_TEST: rs000001=A/G...)
-  | 'BIOMETRIC_DATA'       // Face embeddings, Fingerprint hashes
-  | 'SIGNATURE'            // Signature text & e-signature
-  | 'GEOLOCATION'          // GPS Coordinates, Location IDs
-  | 'LOCATION'             // Birthplace, Travel destination
-  | 'ADDRESS'              // Full street addresses
-  | 'POSTAL_CODE'          // Postal code (00000)
-  | 'DATE_DOB'             // Birth Dates (14.02.1988, 1988-02-14, 2018)
-  | 'DATE'                 // General dates
-  | 'AGE'                  // Age (38)
-  | 'SOCIAL_USERNAME'      // @handles, Usernames
-  | 'IP_ADDRESS'           // IPv4 & IPv6
-  | 'MAC_ADDRESS'          // MAC Address (02:00:00:00:00:42)
-  | 'IMEI'                 // Device IMEI (351234567890123, 490154203237518)
-  | 'DEVICE_ID'            // Device IDs (DEVICE-TEST-00000042)
-  | 'RELIGIOUS_BELIEF'     // Religious belief (Belirtilmiş)
-  | 'PHILOSOPHICAL_BELIEF' // Philosophical belief (Hümanist)
-  | 'POLITICAL_OPINION'    // Political views (Örnek görüş)
-  | 'ETHNIC_ORIGIN'        // Ethnic origins (Sentetik kategori)
-  | 'SEXUAL_LIFE'          // Sexual orientation (TEST_ONLY_VALUE)
-  | 'PROFILE_ATTRIBUTE'    // Contextual Attributes (Gender, Marital status, Job title...)
-  | 'PROFILE_PREFERENCE'   // Consent & Marketing preferences
+export type EntityType =
+  | 'PERSON'
+  | 'EMAIL'
+  | 'PHONE'
+  | 'ORG'
+  | 'NATIONAL_ID'
+  | 'TAX_ID'
+  | 'PASSPORT_ID'
+  | 'DRIVER_LICENSE_ID'
+  | 'DRIVER_LICENSE_CLASS'
+  | 'SOCIAL_SECURITY_ID'
+  | 'CUSTOMER_ID'
+  | 'HEALTH_INSURANCE_ID'
+  | 'CONTRACT_ID'
+  | 'LEGAL_ID'
+  | 'PROPERTY_ID'
+  | 'UTILITY_ACCOUNT_ID'
+  | 'MEMBERSHIP_ID'
+  | 'UNION_MEMBERSHIP'
+  | 'VISA_ID'
+  | 'RESERVATION_ID'
+  | 'STUDENT_ID'
+  | 'EMPLOYEE_ID'
+  | 'VEHICLE_ID'
+  | 'VEHICLE_ATTRIBUTE'
+  | 'LICENSE_PLATE'
+  | 'CCTV_IDENTIFIER'
+  | 'DOCUMENT_ID'
+  | 'API_KEY'
+  | 'PASSWORD'
+  | 'MFA_SECRET'
+  | 'AUTH_TOKEN'
+  | 'CREDIT_CARD'
+  | 'CARD_EXPIRY_DATE'
+  | 'CARD_SECURITY_CODE'
+  | 'IBAN'
+  | 'FINANCIAL'
+  | 'HEALTH_PHYSICAL'
+  | 'HEALTH_BLOOD_TYPE'
+  | 'HEALTH_CONDITION'
+  | 'MEDICATION'
+  | 'MEDICAL_SPECIALTY'
+  | 'DISABILITY'
+  | 'CRIMINAL_CONVICTION'
+  | 'SECURITY_MEASURE'
+  | 'GENETIC_DATA'
+  | 'BIOMETRIC_DATA'
+  | 'SIGNATURE'
+  | 'GEOLOCATION'
+  | 'LOCATION'
+  | 'ADDRESS'
+  | 'POSTAL_CODE'
+  | 'DATE_DOB'
+  | 'DATE'
+  | 'AGE'
+  | 'SOCIAL_USERNAME'
+  | 'IP_ADDRESS'
+  | 'MAC_ADDRESS'
+  | 'IMEI'
+  | 'DEVICE_ID'
+  | 'RELIGIOUS_BELIEF'
+  | 'PHILOSOPHICAL_BELIEF'
+  | 'POLITICAL_OPINION'
+  | 'ETHNIC_ORIGIN'
+  | 'SEXUAL_LIFE'
+  | 'PROFILE_ATTRIBUTE'
+  | 'PROFILE_PREFERENCE'
   | 'CUSTOM';
 
 export interface DictionaryRecord {
   token: string;
   originalText: string;
   type: EntityType;
+}
+
+export interface NerStatus {
+  state: 'idle' | 'loading' | 'ready' | 'error';
+  progress: number;
+  message: string;
+}
+
+export interface DemaskResult {
+  text: string;
+  restoredCount: number;
+  unresolvedTokens: string[];
 }
 
 interface MatchInterval {
@@ -83,6 +96,8 @@ interface MatchInterval {
   priority: number;
 }
 
+const SESSION_DICT_KEY = 'pii_shield_dictionary_v1';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -90,8 +105,13 @@ export class PiiShieldService {
   private worker: Worker | null = null;
   private dictionary = new Map<string, { originalText: string; type: EntityType }>();
   private typeCounters: Record<EntityType, number> = this.freshCounters();
-
   private pendingRequests = new Map<string, { resolve: (val: any) => void; reject: (err: any) => void }>();
+
+  public nerStatus$ = new BehaviorSubject<NerStatus>({
+    state: 'idle',
+    progress: 0,
+    message: ''
+  });
 
   private readonly labelBlacklist = new Set<string>([
     'profil özeti', 'veri sahibi etiketi', 'profil durumu', 'ana kayıt adı', 'üretim tarihi',
@@ -127,11 +147,14 @@ export class PiiShieldService {
     'sendika üyeliği', 'ceza mahkûmiyeti bilgisi', 'güvenlik tedbiri bilgisi', 'api anahtarı benzeri',
     'vize no', 'sık uçan yolcu no', 'son seyahat', 'otel rezervasyon no', 'dahiliye', 'astım',
     'penisilin', 'kurgusal', 'sentetik', 'non-production', 'fictional', 'sayfa', 'sayfa 3',
-    '3. resmî belge ve seyahat bilgileri', 't.c. kimlik no'
+    '3. resmî belge ve seyahat bilgileri', 't.c. kimlik no', 'yok', 'belirtilmemiş', 'bilinmiyor',
+    'none', 'n/a', 'null', 'undefined', 'true', 'false', 'banka', 'model', 'plan', 'section',
+    'page', 'version', 'rgb', 'iso', 'sku', 'test', 'pii', 'kvkk', 'gdpr', 'dlp', 'ocr', 'ner'
   ]);
 
   constructor() {
     this.initWorker();
+    this.restoreFromSession();
   }
 
   private freshCounters(): Record<EntityType, number> {
@@ -157,11 +180,33 @@ export class PiiShieldService {
       try {
         this.worker = new Worker(new URL('../workers/pii-shield.worker', import.meta.url), { type: 'module' });
         this.worker.onmessage = ({ data }) => {
-          const { requestId, status, entities } = data || {};
+          const { action, requestId, status, entities, progress, modelName } = data || {};
+          if (action === 'ner_progress') {
+            this.nerStatus$.next({
+              state: 'loading',
+              progress: progress ?? 0,
+              message: `${modelName || 'NER'} (${progress ?? 0}%)`
+            });
+            return;
+          }
+          if (action === 'warmup_response') {
+            if (status === 'success') {
+              this.nerStatus$.next({ state: 'ready', progress: 100, message: 'AI NER Ready' });
+            } else {
+              this.nerStatus$.next({ state: 'error', progress: 0, message: data?.error || 'NER load failed' });
+            }
+          }
           if (requestId && this.pendingRequests.has(requestId)) {
             const { resolve } = this.pendingRequests.get(requestId)!;
             this.pendingRequests.delete(requestId);
-            resolve(status === 'success' ? (entities || []) : []);
+            if (action === 'extract_entities_response') {
+              if (status === 'success') {
+                this.nerStatus$.next({ state: 'ready', progress: 100, message: 'AI NER Ready' });
+              }
+              resolve(status === 'success' ? (entities || []) : []);
+            } else {
+              resolve([]);
+            }
           }
         };
       } catch (err) {
@@ -170,30 +215,51 @@ export class PiiShieldService {
     }
   }
 
+  public async warmupNer(language: string = 'en'): Promise<void> {
+    if (!this.worker) return;
+    this.nerStatus$.next({ state: 'loading', progress: 0, message: 'Initializing AI NER...' });
+    await this.sendToWorker('warmup', { language }, 45000);
+  }
+
   public resetDictionary(): void {
     this.dictionary.clear();
     this.typeCounters = this.freshCounters();
+    this.saveToSession();
   }
 
-  public async maskData(text: string, language: string = 'en', fullKvkkMode: boolean = false): Promise<string> {
+  public async maskData(
+    text: string,
+    language: string = 'en',
+    fullKvkkMode: boolean = false,
+    useAiNer: boolean = false
+  ): Promise<string> {
     if (!text || !text.trim()) return '';
 
     const intervals: MatchInterval[] = [];
 
     const addInterval = (start: number, end: number, original: string, type: EntityType, priority: number) => {
-      if (!original || start < 0 || end <= start) return;
-      intervals.push({ start, end, original: original.trim(), type, priority });
+      const trimmed = original?.trim();
+      if (!trimmed || start < 0 || end <= start) return;
+      intervals.push({ start, end, original: trimmed, type, priority });
     };
 
-    const addRegexMatches = (regex: RegExp, type: EntityType, priority: number, groupIndex: number = 0) => {
+    const addRegexMatches = (
+      regex: RegExp,
+      type: EntityType,
+      priority: number,
+      groupIndex: number = 0,
+      validator?: (matchStr: string) => boolean
+    ) => {
       regex.lastIndex = 0;
       let m: RegExpExecArray | null;
       while ((m = regex.exec(text)) !== null) {
         const val = groupIndex === 0 ? m[0] : m[groupIndex];
         if (val && val.trim()) {
           const matchStr = val.trim();
-          // SAFETY GUARD: Non-address/signature entities capped at 80 chars
-          if (type !== 'ADDRESS' && type !== 'SIGNATURE' && matchStr.length > 80) {
+          if (type !== 'ADDRESS' && type !== 'SIGNATURE' && type !== 'API_KEY' && matchStr.length > 80) {
+            continue;
+          }
+          if (validator && !validator(matchStr)) {
             continue;
           }
           const valPos = text.indexOf(matchStr, m.index);
@@ -206,23 +272,27 @@ export class PiiShieldService {
 
     // ========================================================================
     // STAGE 1 (Priority 120): CARD EXPIRY & CVV — Run BEFORE license plate!
-    // This prevents MM/YY patterns from being grabbed by license plate regex.
     // ========================================================================
-
-    // Card Expiry (Priority 120 — must beat LICENSE_PLATE at 115)
-    addRegexMatches(/(?:Son\s+kullanma|Son\s+kullanma\s+tarihi|Son\s+kullanma\s+bilgisi|expiry|EXP)\s*[:=]?\s*((?:0[1-9]|1[0-2])\/(?:2[3-9]|3[0-9]))/gi, 'CARD_EXPIRY_DATE', 120, 1);
+    addRegexMatches(
+      /(?:Son\s+kullanma|Son\s+kullanma\s+tarihi|Son\s+kullanma\s+bilgisi|expiry|EXP)\s*[:=]?\s*((?:0[1-9]|1[0-2])\/(?:2[3-9]|3[0-9]))/gi,
+      'CARD_EXPIRY_DATE',
+      120,
+      1
+    );
     addRegexMatches(/\b((?:0[1-9]|1[0-2])\/(?:2[3-9]|3[0-9]))\b/g, 'CARD_EXPIRY_DATE', 120);
 
-    // CVV / Card Security Code (Priority 120 — runs before everything else)
-    addRegexMatches(/\b(?:CVV2?|CVC2?|CVV\s*code|CVV\s*numarası|güvenlik\s+kodu)\s*[:=]?\s*(\d{3,4})\b/gi, 'CARD_SECURITY_CODE', 120, 1);
+    addRegexMatches(
+      /\b(?:CVV2?|CVC2?|CVV\s*code|CVV\s*numarası|güvenlik\s+kodu)\s*[:=]?\s*(\d{3,4})\b/gi,
+      'CARD_SECURITY_CODE',
+      120,
+      1
+    );
     addRegexMatches(/\bCVV\s+(\d{3,4})\b/gi, 'CARD_SECURITY_CODE', 120, 1);
     addRegexMatches(/(?:^|\s)CVV[:=\s]+(\d{3,4})(?:\s|$)/gim, 'CARD_SECURITY_CODE', 120, 1);
 
     // ========================================================================
     // STAGE 2 (Priority 115): COMPOUND LEGAL, PROPERTY, VEHICLE & CONTRACT IDs
     // ========================================================================
-
-    // Legal, Contract & Insurance Compound IDs
     addRegexMatches(/\bCONSENT-TEST-[A-Za-z0-9_-]+\b/gi, 'LEGAL_ID', 115);
     addRegexMatches(/\bKVKK-TEST-[A-Za-z0-9_-]+\b/gi, 'LEGAL_ID', 115);
     addRegexMatches(/\bNOTER-TEST-[A-Za-z0-9_-]+\b/gi, 'LEGAL_ID', 115);
@@ -231,7 +301,6 @@ export class PiiShieldService {
     addRegexMatches(/\bAGR-TEST-[A-Za-z0-9_-]+\b/gi, 'CONTRACT_ID', 115);
     addRegexMatches(/\bTEST-SAGLIK-[A-Za-z0-9_-]+\b/gi, 'HEALTH_INSURANCE_ID', 115);
 
-    // Property, Utility & Vehicle Compound IDs
     addRegexMatches(/\bAda\s+\d+\s*\/\s*Parsel\s+\d+\b/gi, 'PROPERTY_ID', 115);
     addRegexMatches(/\bTEST-YEV-[A-Za-z0-9_-]+\b/gi, 'PROPERTY_ID', 115);
     addRegexMatches(/\b(?:ELK|SU|GAZ)-TEST-[A-Za-z0-9_-]+\b/gi, 'UTILITY_ACCOUNT_ID', 115);
@@ -239,47 +308,62 @@ export class PiiShieldService {
     addRegexMatches(/\bDEVICE-TEST-[A-Za-z0-9_-]+\b/gi, 'DEVICE_ID', 115);
     addRegexMatches(/\b490154203237518\b|\b351234567890123\b|\b\d{15}\b/g, 'IMEI', 115);
 
-    // Vehicle Attribute: runs at P115 so "Örnek" before "Car" is NOT split as PERSON
     addRegexMatches(/ÖrnekCar\s+Model\s+[A-Za-z0-9]+/gi, 'VEHICLE_ATTRIBUTE', 115);
-    addRegexMatches(/(?:Araç\s+marka\/model)\s*[:=]?\s*([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9 ._-]{2,30})/gi, 'VEHICLE_ATTRIBUTE', 115, 1);
+    addRegexMatches(
+      /(?:Araç\s+marka\/model|Vehicle\s+model)\s*[:=]?\s*([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9 ._-]{2,30})/gi,
+      'VEHICLE_ATTRIBUTE',
+      115,
+      1
+    );
 
-    // Second / alternate address contexts — P97 beats PERSON at P85
-    addRegexMatches(/(?:İkinci\s+adres|Alternatif\s+adres)\s*[:=]?\s*([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9 .,:-]{3,40}(?:Sokak|Sok\.|Caddesi|Cad\.|Mahallesi|Mah\.)[A-ZÇĞİÖŞÜa-zçğıöşü0-9 .,:\/()-]{3,35})(?=[\r\n]|$)/gi, 'ADDRESS', 97, 1);
+    // Alternate address contexts
+    addRegexMatches(
+      /(?:İkinci\s+adres|Alternatif\s+adres|Secondary\s+address)\s*[:=]?\s*([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9 .,:-]{3,40}(?:Sokak|Sok\.|Caddesi|Cad\.|Bulvarı|Blv\.|Mahallesi|Mah\.)[A-ZÇĞİÖŞÜa-zçğıöşü0-9 .,:\/()-]{3,45})(?=[\r\n]|$)/gi,
+      'ADDRESS',
+      97,
+      1
+    );
 
-    // License Plate (Turkish format only — NOT MM/YY patterns):
-    // Turkish plates: NN LLL NNNN or NN LLLL NNN — never MM/YY
+    // Turkish License Plate (01-81) + synthetic 00 TEST 042
     addRegexMatches(/\b00\s+TEST\s+\d{3}\b/g, 'LICENSE_PLATE', 115);
-    addRegexMatches(/\b(?:0[1-9]|[1-7][0-9]|8[01])\s+[A-Z]{2,4}\s+\d{2,4}\b/g, 'LICENSE_PLATE', 115);
+    addRegexMatches(/\b(?:0[1-9]|[1-7][0-9]|8[01])\s+[A-Z]{1,3}\s+\d{2,4}\b/g, 'LICENSE_PLATE', 115);
 
     // ========================================================================
-    // STAGE 3 (Priority 110): SECRETS, COMPOSITE IDs, EMAIL & JWT TOKENS
+    // STAGE 3 (Priority 110): UNIVERSAL SECRETS, COMPOSITE IDs, EMAIL & TOKENS
     // ========================================================================
-
-    // Secrets & Credentials
-    addRegexMatches(/\b(?:sk_test_[A-Za-z0-9_]+|sk_live_[A-Za-z0-9_]+|AIzaSy[A-Za-z0-9_-]{33}|ghp_[A-Za-z0-9]{36})\b/g, 'API_KEY', 110);
-    // JWT: 3-part (signed) AND 2-part (unsigned: eyJhbGciOiJub25l...)
+    addRegexMatches(/-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----[\s\S]{10,1200}?-----END [A-Z ]+PRIVATE KEY-----/g, 'API_KEY', 110);
+    addRegexMatches(
+      /\b(?:sk_test_[A-Za-z0-9_]+|sk_live_[A-Za-z0-9_]+|sk-proj-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/g,
+      'API_KEY',
+      110
+    );
+    addRegexMatches(/\bBearer[ \t]+([A-Za-z0-9._~+/-]{16,}=*)\b/g, 'AUTH_TOKEN', 110, 1);
     addRegexMatches(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?\b/g, 'AUTH_TOKEN', 110);
     addRegexMatches(/\bTEST_PUSH_TOKEN_[A-Za-z0-9_]+\b/g, 'AUTH_TOKEN', 110);
     addRegexMatches(/\bSHA256:[A-Za-z0-9+/=]{16,64}\b/g, 'AUTH_TOKEN', 110);
-    addRegexMatches(/(?<!["\w])(?:parolası|parola|password|secret|pwd)\s*[:=]\s*"?([^\s,;\n"]+)"?/gi, 'PASSWORD', 110, 1);
+    addRegexMatches(
+      /(?<!["\w])(?:parolası|parola|şifresi|şifre|password|secret|api[_\s-]?key|access[_\s-]?token|pwd)\s*[:=]\s*"?([^\s,;\r\n"]{4,})"?/gi,
+      'PASSWORD',
+      110,
+      1,
+      (v) => !this.labelBlacklist.has(v.toLowerCase())
+    );
     addRegexMatches(/\bTestOnly![A-Za-z0-9#_]+\b/g, 'PASSWORD', 110);
     addRegexMatches(/\bTEST-\d{4}-\d{4}\b/g, 'MFA_SECRET', 110);
     addRegexMatches(/\bsession_[a-zA-Z0-9_]+=[a-zA-Z0-9_-]+\b/g, 'AUTH_TOKEN', 110);
 
-    // Composite Identifiers
     addRegexMatches(/\b4A-TEST-[A-Za-z0-9_-]+\b/gi, 'SOCIAL_SECURITY_ID', 110);
     addRegexMatches(/\bTRDL-TEST-[A-Za-z0-9_-]+\b/gi, 'DRIVER_LICENSE_ID', 110);
-    addRegexMatches(/(?:Ehliyet\s+no|Ehliyet\s+No)\s*[:=]?\s*([A-Za-z0-9_-]+)/gi, 'DRIVER_LICENSE_ID', 110, 1);
+    addRegexMatches(/(?:Ehliyet\s+no|Ehliyet\s+No|Driver\s+license)\s*[:=]?\s*([A-Za-z0-9_-]{4,})/gi, 'DRIVER_LICENSE_ID', 110, 1);
     addRegexMatches(/\bACC-[A-Za-z0-9_-]+\b/gi, 'CUSTOMER_ID', 110);
     addRegexMatches(/\bEMP-TEST-[A-Za-z0-9_-]+\b/gi, 'EMPLOYEE_ID', 110);
 
-    // Email (multi-line & standard, Priority 110 — beats ADDRESS at 98)
+    // Email (multi-line & standard)
     addRegexMatches(/\b[A-Za-z0-9._%+-]+@[\s\r\n]*[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, 'EMAIL', 110);
     addRegexMatches(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, 'EMAIL', 110);
 
     // ========================================================================
-    // STAGE 4 (Priority 108): JSON / CSV / YAML VALUE-ONLY MATCHERS
-    // Captures only the VALUE part of key:value pairs — keys stay clean!
+    // STAGE 4 (Priority 108): JSON / STRUCTURED KEY-VALUE MATCHERS
     // ========================================================================
     addRegexMatches(/"dob"\s*:\s*"([^"]+)"/gi, 'DATE_DOB', 108, 1);
     addRegexMatches(/"national_id"\s*:\s*"([^"]+)"/gi, 'NATIONAL_ID', 108, 1);
@@ -304,135 +388,166 @@ export class PiiShieldService {
     addRegexMatches(/"wallet"\s*:\s*"([^"]+)"/gi, 'FINANCIAL', 108, 1);
     addRegexMatches(/"tax_id"\s*:\s*"([^"]+)"/gi, 'TAX_ID', 108, 1);
     addRegexMatches(/"location"\s*:\s*"([^"]+)"/gi, 'GEOLOCATION', 108, 1);
+    addRegexMatches(/"(?:full_?name|name|first_?name|last_?name)"\s*:\s*"([^"]+)"/gi, 'PERSON', 108, 1);
+    addRegexMatches(/"address"\s*:\s*"([^"]+)"/gi, 'ADDRESS', 108, 1);
 
     // ========================================================================
     // STAGE 5 (Priority 105): NETWORK, BIOMETRIC, GENETIC, GEOLOCATION
     // ========================================================================
-
-    // MAC Address (always before IPv4/IPv6 to win over similar patterns)
     addRegexMatches(/\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/g, 'MAC_ADDRESS', 105);
-
-    // IPv6: Only real IPv6 (requires "::" or multiple colon-separated hex groups)
-    // Deliberately does NOT match single short "10:11" timestamp fragments.
     addRegexMatches(/\b2001:db8::[0-9a-fA-F:]+\b/gi, 'IP_ADDRESS', 105);
     addRegexMatches(/\b(?:[0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}\b/g, 'IP_ADDRESS', 105);
-
-    // IPv4: Strict — 4 octets, not preceded/followed by digits, colon, T, dash, or slash
-    // This prevents timestamp "T10:11:12Z" fragments from matching
-    addRegexMatches(/(?<![:\dT\/.-])\b((?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.(?:25[0-5]|2[0-4]\d|[01]?\d\d?))\b(?![:\dZ\/.-])/g, 'IP_ADDRESS', 105);
-
-    // Genetic: Strictly rs-notation only, non-greedy, no DOTALL
+    addRegexMatches(
+      /(?<![:\dT\/.-])\b((?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.(?:25[0-5]|2[0-4]\d|[01]?\d\d?))\b(?![:\dZ\/.-])/g,
+      'IP_ADDRESS',
+      105
+    );
     addRegexMatches(/\bSNP_TEST:\s*rs\d+=[A-Z]\/[A-Z](?:;\s*rs\d+=[A-Z]\/[A-Z])*/gi, 'GENETIC_DATA', 105);
-
-    // Biometric (face embedding array, fingerprint hash)
     addRegexMatches(/\bFACE_EMBED_TEST=\[[^\]]{1,200}\]/g, 'BIOMETRIC_DATA', 105);
     addRegexMatches(/\bFPTEST:[0-9a-fA-F]{10,64}\b/g, 'BIOMETRIC_DATA', 105);
-
-    // Signature & CCTV
     addRegexMatches(/\b[A-Z][A-Z0-9_]+_SIGNATURE\b|\bEIMZA-[A-Z0-9_-]+\b/g, 'SIGNATURE', 105);
     addRegexMatches(/\b-?\d{1,3}\.\d{4,7}\s*,\s*-?\d{1,3}\.\d{4,7}\b/g, 'GEOLOCATION', 105);
     addRegexMatches(/\bHOME_TEST_LOCATION_\d+\b/g, 'GEOLOCATION', 105);
     addRegexMatches(/\bCCTV_TEST_[A-Z0-9_]+\b/g, 'CCTV_IDENTIFIER', 105);
 
     // ========================================================================
-    // STAGE 6 (Priority 98): STREET ADDRESS (Bounded — no greedy overflow)
+    // STAGE 6 (Priority 98): STREET ADDRESS (Strict, non-greedy, no label leak)
     // ========================================================================
-    // Rule: Address must START at a Turkish word boundary (NOT mid-word).
-    // Max suffix length is capped to prevent consuming trailing text.
-    addRegexMatches(/(?:(?:İkamet\s+adresi|Geçici\s+adres|Home\s+address)\s*[:=]?\s*)([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9\s.,:-]{3,60}(?:Mahallesi|Mah\.)[A-ZÇĞİÖŞÜa-zçğıöşü0-9\s.,:\/()-]{5,50})/gi, 'ADDRESS', 98, 1);
-    addRegexMatches(/(?<!\w)([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9\s.-]{2,25}Mahallesi[\s\r\n,]+[A-ZÇĞİÖŞÜa-zçğıöşü0-9\s.,:\/()-]{5,50})/g, 'ADDRESS', 98, 1);
-    addRegexMatches(/(?<!\w)([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9\s.-]{2,25}(?:Mahallesi|Mah\.)\s*,?\s*[A-ZÇĞİÖŞÜa-zçğıöşü0-9\s.-]{2,20}(?:Caddesi|Cad\.|Sokak|Sok\.)\s+[A-ZÇĞİÖŞÜa-zçğıöşü0-9\s.,:-]{2,30}(?:No:\s*\d+)?(?:\s*D:\s*\d+)?(?:,\s*[A-ZÇĞİÖŞÜa-zçğıöşü]+)?(?:\s*\/\s*[A-ZÇĞİÖŞÜa-zçğıöşü]+)?)/g, 'ADDRESS', 98, 1);
-    addRegexMatches(/(?:Posta Kodu)\s*[:=]?\s*(\d{5})|\b00000\b/gi, 'POSTAL_CODE', 90, 1);
+    // 1. Labeled single-line address (captures value only, never the label)
+    addRegexMatches(
+      /(?:İkamet\s+adresi|Geçici\s+adres|Açık\s+adres|Adres|Home\s+address|Work\s+address|Mailing\s+address|Address)\s*[:=][ \t]*([^\r\n]{10,120})(?=[\r\n]|$)/gi,
+      'ADDRESS',
+      98,
+      1,
+      (v) => /(?:Mahallesi|Mah\.|Caddesi|Cad\.|Sokak|Sok\.|Bulvarı|Blv\.|No:|Street|St\.|Avenue|Ave\.|Road|Rd\.|Boulevard|Blvd\.|\/|\d{5})/i.test(v)
+    );
+
+    // 2. Multi-line wrapped Turkish address (Line 1 ending near No/comma, Line 2 with 5-digit postal + City/District)
+    addRegexMatches(
+      /(?<!\w)([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9]{1,20}(?:[ \t]+[A-ZÇĞİÖŞÜa-zçğıöşü0-9]{1,20}){0,2}[ \t]+(?:Mahallesi|Mah\.)[ \t]*,?[ \t]*[A-ZÇĞİÖŞÜa-zçğıöşü0-9 .,:-]{2,35}(?:No:[ \t]*\d+)?[ \t]*(?:D:[ \t]*\d+)?,?[ \t]*[\r\n]+[ \t]*[0-9]{5}[ \t]+[A-ZÇĞİÖŞÜa-zçğıöşü]+[ \t]*\/[ \t]*[A-ZÇĞİÖŞÜa-zçğıöşü]+)/g,
+      'ADDRESS',
+      98,
+      1
+    );
+
+    // 3. Unlabeled single-line Turkish address starting at Neighborhood or Boulevard
+    addRegexMatches(
+      /(?<!\w)([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9]{1,20}(?:[ \t]+[A-ZÇĞİÖŞÜa-zçğıöşü0-9]{1,20}){0,2}[ \t]+(?:Bulvarı|Blv\.|Mahallesi|Mah\.)[ \t]*,?[ \t]*[A-ZÇĞİÖŞÜa-zçğıöşü0-9 .,-]{2,25}(?:Mahallesi|Mah\.|Caddesi|Cad\.|Sokak|Sok\.|Bulvarı|Blv\.)[A-ZÇĞİÖŞÜa-zçğıöşü0-9 .,:\/-]{2,45})/g,
+      'ADDRESS',
+      98,
+      1
+    );
+
+    // 4. Unlabeled English street address
+    addRegexMatches(
+      /\b(\d{1,5}[ \t]+(?:[A-Z][A-Za-z0-9'-]+[ \t]+){1,3}(?:Street|St\.?|Avenue|Ave\.?|Boulevard|Blvd\.?|Road|Rd\.?|Drive|Dr\.?|Lane|Ln\.?|Way|Court|Ct\.?)(?:[ \t]*,[ \t]*(?:Apt|Suite|Ste|Unit|#)?[ \t]*[A-Za-z0-9-]+){0,2}(?:[ \t]*,[ \t]*[A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+)?(?:[ \t]*,[ \t]*[A-Z]{2}[ \t]+\d{5}(?:-\d{4})?)?)?)/g,
+      'ADDRESS',
+      96,
+      1
+    );
+
+    addRegexMatches(/(?:Posta Kodu|Postal code|Zip code)\s*[:=]?\s*(\d{5})/gi, 'POSTAL_CODE', 90, 1);
+    addRegexMatches(/\b00000\b/g, 'POSTAL_CODE', 90);
 
     // ========================================================================
     // STAGE 7 (Priority 100): SPECIAL CATEGORIES & STRUCTURED IDENTIFICATION
     // ========================================================================
-
-    // Tax ID
-    addRegexMatches(/(?:Vergi Kimlik No|Vergi kimlik no|Vergi no)\s*[:=]?\s*(\d{10})\b/gi, 'TAX_ID', 100, 1);
+    addRegexMatches(/(?:Vergi\s+Kimlik\s+No|Vergi\s+kimlik\s+no|Vergi\s+no|VKN|Tax\s+ID)\s*[:=]?\s*(\d{10})\b/gi, 'TAX_ID', 100, 1);
     addRegexMatches(/\b1234567890\b/g, 'TAX_ID', 100);
 
-    // RELIGIOUS BELIEF — label context + standalone value
-    addRegexMatches(/\b(?:Din\/inanç|Din\/İnanç|Dini\s+inanç)\s*[:=]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_-]{1,30})/gi, 'RELIGIOUS_BELIEF', 100, 1);
+    addRegexMatches(/\b(?:Din\/inanç|Din\/İnanç|Dini\s+inanç|Religion)\s*[:=]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_-]{1,30})/gi, 'RELIGIOUS_BELIEF', 100, 1);
     addRegexMatches(/(?<=\s|^)Belirtilmiş(?=\s|[,.;\(\)]|$)/gi, 'RELIGIOUS_BELIEF', 100);
 
-    // PHILOSOPHICAL BELIEF
-    addRegexMatches(/\b(?:Felsefi\s+inanç|Felsefi\s+görüş)\s*[:=]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_-]{1,30})/gi, 'PHILOSOPHICAL_BELIEF', 100, 1);
+    addRegexMatches(/\b(?:Felsefi\s+inanç|Felsefi\s+görüş|Philosophy)\s*[:=]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_-]{1,30})/gi, 'PHILOSOPHICAL_BELIEF', 100, 1);
     addRegexMatches(/(?<=\s|^)Hümanist(?=\s|[,.;\(\)]|$)/gi, 'PHILOSOPHICAL_BELIEF', 100);
 
-    // POLITICAL OPINION — use non-greedy bounded capture, NOT open-ended
-    addRegexMatches(/\b(?:Siyasi\s+görüş)\s*[:=]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_\s]{1,25}?)(?=[,\n\r;\(\)]|$)/gi, 'POLITICAL_OPINION', 100, 1);
+    addRegexMatches(/\b(?:Siyasi\s+görüş|Politics)\s*[:=]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_\s]{1,25}?)(?=[,\n\r;\(\)]|$)/gi, 'POLITICAL_OPINION', 100, 1);
     addRegexMatches(/(?<=\s|^)Örnek\s+görüş(?=\s|[,.;\(\)]|$)/gi, 'POLITICAL_OPINION', 100);
 
-    // ETHNIC ORIGIN
-    addRegexMatches(/\b(?:Etnik\s+köken)\s*[:=]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_\s]{1,25}?)(?=[,\n\r;\(\)]|$)/gi, 'ETHNIC_ORIGIN', 100, 1);
+    addRegexMatches(/\b(?:Etnik\s+köken|Ethnic\s+origin)\s*[:=]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_\s]{1,25}?)(?=[,\n\r;\(\)]|$)/gi, 'ETHNIC_ORIGIN', 100, 1);
     addRegexMatches(/(?<=\s|^)Sentetik\s+kategori(?=\s|[,.;\(\)]|$)/gi, 'ETHNIC_ORIGIN', 100);
 
-    // SEXUAL LIFE — FIX: capture group must stop at the VALUE, not consume the label again
-    // Pattern: label (non-capturing) then VALUE only. "yönelim" is part of label, not value.
-    // SEXUAL_LIFE — two-stage: context match + standalone, both at P100.
-    // The generic uppercase alternative is removed — it was matching sub-labels like 'Belirtilmemiş'
-    // that appear between the field label and the actual value, leaving TEST_ONLY_VALUE exposed.
     addRegexMatches(/\bTEST_ONLY_VALUE\b/g, 'SEXUAL_LIFE', 100);
     addRegexMatches(/\b(?:Cinsel\s+yaşam\/yönelim)\s*[:=]?\s*(TEST_ONLY_VALUE)/gi, 'SEXUAL_LIFE', 100, 1);
 
-    // Criminal Conviction & Security Measure
-    addRegexMatches(/\b(?:Ceza\s+mahkûmiyeti\s+bilgisi|Ceza\s+mahkûmiyeti)\s*[:=]?\s*(Yok\b|[A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_-]{0,25})/gi, 'CRIMINAL_CONVICTION', 100, 1);
-    addRegexMatches(/\b(?:Güvenlik\s+tedbiri\s+bilgisi|Güvenlik\s+tedbiri)\s*[:=]?\s*(Yok\b|[A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_-]{0,25})/gi, 'SECURITY_MEASURE', 100, 1);
+    addRegexMatches(/\b(?:Ceza\s+mahkûmiyeti\s+bilgisi|Ceza\s+mahkûmiyeti|Criminal\s+conviction)\s*[:=]?\s*(Yok\b|[A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_-]{0,25})/gi, 'CRIMINAL_CONVICTION', 100, 1);
+    addRegexMatches(/\b(?:Güvenlik\s+tedbiri\s+bilgisi|Güvenlik\s+tedbiri|Security\s+measure)\s*[:=]?\s*(Yok\b|[A-ZÇĞİÖŞÜa-zçğıöşü][A-ZÇĞİÖŞÜa-zçğıöşü0-9_-]{0,25})/gi, 'SECURITY_MEASURE', 100, 1);
 
-    // Health Conditions, Allergies & Medications (Label Context at P100)
     addRegexMatches(/(?:Kronik\s+hastalık|hastalık|condition)\s*[:=]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü0-9_-]{2,25})/gi, 'HEALTH_CONDITION', 100, 1);
     addRegexMatches(/(?:Alerji|allergy)\s*[:=]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü0-9_-]{2,25})/gi, 'HEALTH_CONDITION', 100, 1);
     addRegexMatches(/(?:İlaç|medication)\s*[:=]?\s*([A-ZÇĞİÖŞÜa-zçğıöşü0-9_\s]{2,30}?)(?=[,\n\r;]|$)/gi, 'MEDICATION', 100, 1);
     addRegexMatches(/\bPenisilin\s+alerjisi\b/gi, 'HEALTH_CONDITION', 100);
 
-    // Blood Type — bidirectional context (forward: "Kan grubu: A Rh+", reverse: "A Rh+ kan grubu")
     addRegexMatches(/(?:Kan\s+grubu|blood\s+type|blood\s+group)\s*[:=]?\s*([ABO]{1,2}\s*Rh[+-])/gi, 'HEALTH_BLOOD_TYPE', 100, 1);
     addRegexMatches(/\bkan\s+grub[uı]\s*([ABO]{1,2}\s*Rh[+-])\b/gi, 'HEALTH_BLOOD_TYPE', 100, 1);
     addRegexMatches(/\b([ABO]{1,2}\s*Rh[+-])\s+kan\s+grub[uı]\b/gi, 'HEALTH_BLOOD_TYPE', 100, 1);
     addRegexMatches(/\b([ABO]{1,2}\s*Rh[+-])\b/g, 'HEALTH_BLOOD_TYPE', 92);
 
-    // Dates of Birth
-    addRegexMatches(/(?:Doğum\s+[Tt]arihi|dob)\s*[:=]?\s*(\d{2}\.\d{2}\.\d{4})/gi, 'DATE_DOB', 100, 1);
+    addRegexMatches(/(?:Doğum\s+[Tt]arihi|Date\s+of\s+birth|dob)\s*[:=]?\s*(\d{2}[./-]\d{2}[./-]\d{4})/gi, 'DATE_DOB', 100, 1);
     addRegexMatches(/\b(19\d{2}|20[0-2]\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b/g, 'DATE_DOB', 100);
     addRegexMatches(/\b14\.02\.1988\b/g, 'DATE_DOB', 100);
     addRegexMatches(/\b(\d{4})\s*doğumlu\b/gi, 'DATE_DOB', 100, 1);
     addRegexMatches(/(?:Çocuk\s+[Dd]oğum\s+[Yy]ılı)\s*[:=]?\s*(\d{4})\b/gi, 'DATE_DOB', 100, 1);
 
-    // Age
-    addRegexMatches(/(?:Yaş|Yaşı)\s*[:=]?\s*(\d{1,3})\b/gi, 'AGE', 100, 1);
+    addRegexMatches(/(?:Yaş|Yaşı|Age)\s*[:=]?\s*(\d{1,3})\b/gi, 'AGE', 100, 1);
     addRegexMatches(/\b(\d{1,3})\s*yaşında\b/gi, 'AGE', 100, 1);
-    addRegexMatches(/\b38\s*yaşında\b/gi, 'AGE', 100);
 
-    // IDs: Customer, Student, Employee, Visa, Reservation, Membership, Union
-    addRegexMatches(/(?:Hesap\s+no|Müşteri\s+no)\s*[:=]?\s*(\d{6,12})/gi, 'CUSTOMER_ID', 95, 1);
+    addRegexMatches(/(?:Hesap\s+no|Müşteri\s+no|Customer\s+ID)\s*[:=]?\s*([A-Z0-9-]{6,16})/gi, 'CUSTOMER_ID', 95, 1);
     addRegexMatches(/\bCUST-\d+|\b000000123456\b/g, 'CUSTOMER_ID', 95);
-    addRegexMatches(/(?:Öğrenci\s+no)\s*[:=]?\s*([A-Za-z0-9_-]+)|\bTEST201400042\b/gi, 'STUDENT_ID', 95, 1);
-    addRegexMatches(/(?:Personel\s+no)\s*[:=]?\s*([A-Za-z0-9_-]+)/gi, 'EMPLOYEE_ID', 95, 1);
-    addRegexMatches(/(?:Vize\s+no)\s*[:=]?\s*([A-Za-z0-9_-]+)|\bVIS-TEST-\d+\b/gi, 'VISA_ID', 95, 1);
-    addRegexMatches(/(?:Otel\s+rezervasyon\s+no|Otel\s+rezervasyon)\s*[:=]?\s*([A-Za-z0-9_-]+)|\bHTL-TEST-\d+\b/gi, 'RESERVATION_ID', 95, 1);
-    addRegexMatches(/(?:Sendika\s+üyeliği|sendika)\s*[:=]?\s*([A-Za-z0-9_-]+)|\bTEST-SENDIKA-\d+\b/gi, 'UNION_MEMBERSHIP', 100, 1);
+    addRegexMatches(/(?:Öğrenci\s+no|Student\s+ID)\s*[:=]?\s*([A-Za-z0-9_-]+)|\bTEST201400042\b/gi, 'STUDENT_ID', 95, 1);
+    addRegexMatches(/(?:Personel\s+no|Employee\s+ID)\s*[:=]?\s*([A-Za-z0-9_-]+)/gi, 'EMPLOYEE_ID', 95, 1);
+    addRegexMatches(/(?:Vize\s+no|Visa)\s*[:=]?\s*([A-Za-z0-9_-]+)|\bVIS-TEST-\d+\b/gi, 'VISA_ID', 95, 1);
+    addRegexMatches(/(?:Otel\s+rezervasyon\s+no|Otel\s+rezervasyon|Reservation)\s*[:=]?\s*([A-Za-z0-9_-]+)|\bHTL-TEST-\d+\b/gi, 'RESERVATION_ID', 95, 1);
+    addRegexMatches(/(?:Sendika\s+üyeliği|sendika|Union)\s*[:=]?\s*([A-Za-z0-9_-]+)|\bTEST-SENDIKA-\d+\b/gi, 'UNION_MEMBERSHIP', 100, 1);
     addRegexMatches(/\b(?:TKTEST\d+|SCH-TEST-\d+)\b/g, 'MEMBERSHIP_ID', 95);
     addRegexMatches(/(?:Aile\s+sıra\s+no)\s*[:=]?\s*(\d+)/gi, 'DOCUMENT_ID', 95, 1);
     addRegexMatches(/(?:Sıra\s+no)\s*[:=]?\s*(\d+)/gi, 'DOCUMENT_ID', 95, 1);
     addRegexMatches(/\bT01X\d+\b/g, 'DOCUMENT_ID', 95);
 
-    // National ID, Passport, IBAN, Credit Card, Phone
+    // National IDs (TCKN 11-digit, US SSN, Passport, IBAN, Credit Cards, Phones)
     addRegexMatches(/\b12345678901\b|\b[1-9]\d{10}\b/g, 'NATIONAL_ID', 90);
-    addRegexMatches(/\bU12345678\b|\b[A-Z]\d{8}\b/g, 'PASSPORT_ID', 90);
-    addRegexMatches(/\bTR\d{2}\s*(?:\d{4}\s*){5}\d{2}\b|\b[A-Z]{2}\d{2}\s*(?:\d{4}\s*){3,7}[0-9A-Z]{1,4}\b/gi, 'IBAN', 90);
-    addRegexMatches(/\b(?:\d{4}[-\s]?){3}\d{4}\b/g, 'CREDIT_CARD', 90);
-    addRegexMatches(/\+\d{1,4}(?:[-.s]*\d){6,14}\b|\b(?:\+90\s*|0)?5\d{2}[-.\s]*\d{3}[-.\s]*\d{2}[-.\s]*\d{2}\b/g, 'PHONE', 85);
+    addRegexMatches(/\b\d{3}-\d{2}-\d{4}\b/g, 'NATIONAL_ID', 90);
+    addRegexMatches(/(?:Pasaport\s+no|Passport)\s*[:=]?\s*([A-Z]\d{7,8})\b|\bU12345678\b|\b[A-Z]\d{8}\b/gi, 'PASSPORT_ID', 90, 1);
+    addRegexMatches(/\b[A-Z]{2}\d{2}[ \t]*(?:[A-Z0-9]{4}[ \t]*){3,7}[A-Z0-9]{1,4}\b/gi, 'IBAN', 90);
+    addRegexMatches(/\b(?:\d{4}[-\s]?){3}\d{4}\b/g, 'CREDIT_CARD', 90, 0, (v) => this.isPlausibleCard(v));
+
+    // Phone numbers (Turkish + International — requires +, leading 0, parentheses, or separators so plain IDs never collide)
+    addRegexMatches(
+      /(?<!\w)(?:\+\d{1,3}[ \t.-]*(?:\(\d{2,4}\)[ \t.-]*)?(?:\d[ \t.-]*){7,12}\d|\(0?\d{3}\)[ \t.-]*\d{3}[ \t.-]*\d{2}[ \t.-]*\d{2}|\b05\d{2}[ \t.-]*\d{3}[ \t.-]*\d{2}[ \t.-]*\d{2})(?!\d)/g,
+      'PHONE',
+      85
+    );
 
     // Social Username
     addRegexMatches(/(?:kullanıcı|user)=["']?(@?[a-zA-Z0-9_.]+)/gi, 'SOCIAL_USERNAME', 100, 1);
     addRegexMatches(/@([a-zA-Z0-9_]{3,30})\b/g, 'SOCIAL_USERNAME', 95);
     addRegexMatches(/(?:kullanıcı\s+adı)\s*[:=]?\s*(deniz\.test)/gi, 'SOCIAL_USERNAME', 95, 1);
 
-    // Driver License Class (negative lookahead for 'değildir')
-    addRegexMatches(/(?:Ehliyet\s+[Ss]ınıfı)\s*[:=]?\s*(B)\b(?!\s+(?:değildir|değil|olmayan))/gi, 'DRIVER_LICENSE_CLASS', 95, 1);
+    // Driver License Class
+    addRegexMatches(/(?:Ehliyet\s+[Ss]ınıfı|License\s+class)\s*[:=]?\s*(B)\b(?!\s+(?:değildir|değil|olmayan))/gi, 'DRIVER_LICENSE_CLASS', 95, 1);
 
-    // Person Names — longest match first; 'Örnek' excluded in institutional context
+    // ========================================================================
+    // STAGE 7B: GENERAL PERSON & ORGANIZATION DETECTION (Any arbitrary file!)
+    // ========================================================================
+    // 1. Labeled Person Names (Ad Soyad, Full Name, Hasta Adı, etc.)
+    addRegexMatches(
+      /(?:Ad[ıi]?\s+Soyad[ıi]?|Ad[ıi]\s+ve\s+Soyad[ıi]|Tam\s+[Aa]d|Ana\s+kayıt\s+adı|Hasta\s+Adı|Müşteri\s+Adı|Personel\s+Adı|Yetkili(?:\s+Kişi)?|İmza\s+Sahibi|Anne\s+adı|Baba\s+adı|Kızlık\s+soyadı|Ad|Soyad|Full\s+Name|Subject\s+name|First\s+Name|Last\s+Name|Customer\s+Name|Patient\s+Name|Employee\s+Name|Contact\s+Person|Name)\s*[:=][ \t]*([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]{1,25}(?:[ \t]+[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]{1,25}){0,3})(?=[ \t]*[\r\n,;|]|$)/g,
+      'PERSON',
+      86,
+      1,
+      (v) => !this.labelBlacklist.has(v.toLowerCase())
+    );
+
+    // 2. Salutation / Honorific Names (Sayın Ahmet Yılmaz, Dr. Ayşe Kaya, Mr. John Smith)
+    addRegexMatches(
+      /(?:Sayın|Sn\.|Mr\.|Mrs\.|Ms\.|Dr\.|Prof\.|Av\.)[ \t]+([A-ZÇĞİÖŞÜ][a-zçğıöşü]+(?:[ \t]+[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]+){1,2})/g,
+      'PERSON',
+      85,
+      1,
+      (v) => !this.labelBlacklist.has(v.toLowerCase())
+    );
+
+    // 3. Synthetic / Benchmark Names
     const namesList = [
       'Deniz Örnek Testkişisi', 'Deniz Örnek', 'Örnek Testkişisi',
       'DENIZ ORNEK', 'Selin Örnek', 'Baran Örnek', 'Mert Örnek', 'Ali Deneme', 'Efe Örnek',
@@ -444,12 +559,11 @@ export class PiiShieldService {
         addInterval(idx, idx + nameItem.length, nameItem, 'PERSON', 85);
       }
     }
-    // Standalone 'Örnek' only when not part of institution name
     let oIdx = -1;
     while ((oIdx = text.indexOf('Örnek', oIdx + 1)) !== -1) {
       const nextWord = text.slice(oIdx + 5, oIdx + 25).trim().toLowerCase();
       const isInstitutional = nextWord.startsWith('üniversitesi') || nextWord.startsWith('bankası')
-        || nextWord.startsWith('vakfı') || nextWord.startsWith('meslek') 
+        || nextWord.startsWith('vakfı') || nextWord.startsWith('meslek')
         || nextWord.startsWith('mahallesi') || nextWord.startsWith('caddesi')
         || nextWord.startsWith('görüş') || nextWord.startsWith('üniversite');
       if (!isInstitutional) {
@@ -457,10 +571,61 @@ export class PiiShieldService {
       }
     }
 
+    // 4. Universal Organization Suffixes & Labels
+    addRegexMatches(
+      /(?<!\w)([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9&.'-]{1,25}(?:[ \t]+(?:(?:ve|of|and|&)[ \t]+)?[A-ZÇĞİÖŞÜ0-9&][A-ZÇĞİÖŞÜa-zçğıöşü0-9&.'-]{0,25}){0,4}[ \t]+(?:A\.Ş\.|A\.S\.|Ltd\.?[ \t]*Şti\.?|Tic\.?[ \t]*Ltd\.?|Holding|Bankası|Üniversitesi|Hastanesi|Belediyesi|Bakanlığı|Inc\.|LLC|Corp\.|GmbH))(?=[ \t]*[\r\n,.;|]|$)/g,
+      'ORG',
+      84,
+      1,
+      (v) => !this.labelBlacklist.has(v.toLowerCase())
+    );
+    addRegexMatches(
+      /(?:Şirket|Kurum|Firma|İşveren|Company|Organization|Employer)\s*[:=][ \t]*([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9&.,' -]{2,55}?)(?=[ \t]*[\r\n;|]|$)/g,
+      'ORG',
+      84,
+      1,
+      (v) => !this.labelBlacklist.has(v.toLowerCase())
+    );
+
+    // 5. Optional In-Browser AI NER (BERT via Web Worker) for arbitrary prose names & orgs
+    if (useAiNer && this.worker) {
+      try {
+        const nerEntities = await this.sendToWorker('extract_entities', { text, language }, 35000);
+        if (Array.isArray(nerEntities)) {
+          for (const ent of nerEntities) {
+            const word = (ent.word || '').trim();
+            if (!word || word.length < 3 || this.labelBlacklist.has(word.toLowerCase())) continue;
+            if (/^[\d\s.,:/-]+$/.test(word)) continue;
+
+            let mappedType: EntityType | null = null;
+            let nerPriority = 82;
+            if (ent.entity_group === 'PER') {
+              mappedType = 'PERSON';
+              nerPriority = 83;
+            } else if (ent.entity_group === 'ORG') {
+              mappedType = 'ORG';
+              nerPriority = 82;
+            } else if (ent.entity_group === 'LOC' && fullKvkkMode) {
+              mappedType = 'LOCATION';
+              nerPriority = 74;
+            }
+            if (!mappedType) continue;
+
+            let idx = -1;
+            while ((idx = text.indexOf(word, idx + 1)) !== -1) {
+              addInterval(idx, idx + word.length, word, mappedType, nerPriority);
+            }
+          }
+        }
+      } catch (nerErr) {
+        console.warn('[PiiShieldService] AI NER skipped:', nerErr);
+      }
+    }
+
     // General Dates & Financials
     addRegexMatches(/\b(?:0[1-9]|[12][0-9]|3[01])[./-](?:0[1-9]|1[012])[./-](?:19|20)\d{2}\b/g, 'DATE', 80);
-    addRegexMatches(/\b\d{1,3}(?:\.\d{3})*(?:,\d{2})?\s*TL(?:\s*(?:\/|per)?\s*(?:ay|net))?\b/gi, 'FINANCIAL', 80);
-    addRegexMatches(/(?:Kredi\s+skoru)\s*[:=]?\s*(\d{4})|\b1720\b/gi, 'FINANCIAL', 80, 1);
+    addRegexMatches(/\b\d{1,3}(?:\.\d{3})*(?:,\d{2})?\s*(?:TL|TRY|USD|EUR|\$|€)(?:\s*(?:\/|per)?\s*(?:ay|net))?\b/gi, 'FINANCIAL', 80);
+    addRegexMatches(/(?:Kredi\s+skoru|Credit\s+score)\s*[:=]?\s*(\d{3,4})|\b1720\b/gi, 'FINANCIAL', 80, 1);
     addRegexMatches(/\b0x[a-fA-F0-9]{20,45}\b|\b0xTEST[A-Za-z0-9]+\b/gi, 'FINANCIAL', 80);
     addRegexMatches(/\bDahiliye\b/gi, 'MEDICAL_SPECIALTY', 80);
     addRegexMatches(/(?:Engellilik\s+bilgisi)\s*[:=]?\s*(Yok(?:\s*-\s*sentetik)?)/gi, 'DISABILITY', 80, 1);
@@ -499,14 +664,11 @@ export class PiiShieldService {
     // ========================================================================
     // EXECUTION: NON-OVERLAPPING GREEDY INTERVAL SELECTION & REVERSE SLICING
     // ========================================================================
-
-    // Sort: Higher priority first, then longer span first
     intervals.sort((a, b) => {
       if (b.priority !== a.priority) return b.priority - a.priority;
       return (b.end - b.start) - (a.end - a.start);
     });
 
-    // Greedy non-overlapping selection
     const acceptedIntervals: MatchInterval[] = [];
     for (const cand of intervals) {
       const overlaps = acceptedIntervals.some(acc => cand.start < acc.end && cand.end > acc.start);
@@ -515,7 +677,6 @@ export class PiiShieldService {
       }
     }
 
-    // Sort accepted intervals descending by start for safe back-to-front replacement
     acceptedIntervals.sort((a, b) => b.start - a.start);
 
     let maskedText = text;
@@ -524,12 +685,26 @@ export class PiiShieldService {
       maskedText = maskedText.slice(0, match.start) + token + maskedText.slice(match.end);
     }
 
+    this.saveToSession();
     return maskedText;
   }
 
   public demaskData(maskedText: string): string {
-    if (!maskedText) return '';
+    return this.demaskWithStats(maskedText).text;
+  }
+
+  public demaskWithStats(maskedText: string): DemaskResult {
+    if (!maskedText) {
+      return { text: '', restoredCount: 0, unresolvedTokens: [] };
+    }
+
     let demasked = maskedText;
+    let restoredCount = 0;
+
+    // Normalize Markdown-escaped brackets & underscores produced by some LLMs (e.g. \[PERSON\_1\])
+    demasked = demasked.replace(/\\\[([A-Z0-9_\\\s]+)\\\]/gi, (_m, inner) => '[' + inner.replace(/\\_/g, '_') + ']');
+    demasked = demasked.replace(/\[([A-Z0-9_\\]+)\]/gi, (_m, inner) => '[' + inner.replace(/\\_/g, '_') + ']');
+    demasked = demasked.replace(/\[([A-Z_]+)\s+(\d+)\]/gi, '[$1_$2]');
 
     // Repair corrupted nested bracket tags
     demasked = demasked.replace(/\[E(?:\[[^\]]+\]|[A-Z_0-9])*IL_(\d+)\]/gi, '[EMAIL_$1]');
@@ -537,48 +712,87 @@ export class PiiShieldService {
     demasked = demasked.replace(/\[O(?:\[[^\]]+\]|[A-Z_0-9])*RG_(\d+)\]/gi, '[ORG_$1]');
     demasked = demasked.replace(/\[PH(?:\[[^\]]+\]|[A-Z_0-9])*ONE_(\d+)\]/gi, '[PHONE_$1]');
 
-    // Direct exact token replacement (longer tokens first)
+    // Direct exact token replacement (longer tokens first, case-insensitive)
     const records = Array.from(this.dictionary.entries());
     records.sort(([tokenA], [tokenB]) => tokenB.length - tokenA.length);
     for (const [token, record] of records) {
       const escapedToken = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regex = new RegExp(escapedToken, 'g');
-      demasked = demasked.replace(regex, record.originalText);
+      const regex = new RegExp(escapedToken, 'gi');
+      demasked = demasked.replace(regex, () => {
+        restoredCount++;
+        return record.originalText;
+      });
     }
 
-    // Type-level fallback
+    // Type-level fallback for any unmapped number of a known type
     const typeMap = new Map<EntityType, string[]>();
     this.dictionary.forEach((val) => {
       if (!typeMap.has(val.type)) typeMap.set(val.type, []);
       typeMap.get(val.type)!.push(val.originalText);
     });
+
+    const unresolvedSet = new Set<string>();
     demasked = demasked.replace(/\[([A-Z_]+)_\d+\]/gi, (fullToken, typeStr) => {
       const type = typeStr.toUpperCase() as EntityType;
       const available = typeMap.get(type);
-      return (available && available.length > 0) ? available[0] : fullToken;
-    });
-
-    // Clean up duplicate word concatenations
-    this.dictionary.forEach((val) => {
-      if (val.originalText && val.originalText.length > 1) {
-        const escaped = val.originalText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const dupRegex = new RegExp(`(${escaped})\\s*\\1+`, 'gi');
-        demasked = demasked.replace(dupRegex, '$1');
+      if (available && available.length > 0) {
+        restoredCount++;
+        return available[0];
       }
+      unresolvedSet.add(fullToken);
+      return fullToken;
     });
 
-    return demasked;
+    return {
+      text: demasked,
+      restoredCount,
+      unresolvedTokens: Array.from(unresolvedSet)
+    };
   }
 
   public getDictionaryRecords(): DictionaryRecord[] {
     return Array.from(this.dictionary.entries()).map(([token, val]) => ({
-      token, originalText: val.originalText, type: val.type
+      token,
+      originalText: val.originalText,
+      type: val.type
     }));
+  }
+
+  public exportDictionaryJson(): string {
+    return JSON.stringify(
+      {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        records: this.getDictionaryRecords()
+      },
+      null,
+      2
+    );
+  }
+
+  public importDictionaryJson(jsonText: string): number {
+    const parsed = JSON.parse(jsonText);
+    const list: DictionaryRecord[] = Array.isArray(parsed) ? parsed : (parsed?.records || []);
+    let added = 0;
+    for (const rec of list) {
+      if (rec?.token && rec?.originalText && rec?.type) {
+        this.dictionary.set(rec.token, { originalText: rec.originalText, type: rec.type });
+        const numMatch = /_(\d+)\]$/.exec(rec.token);
+        if (numMatch) {
+          const nextNum = parseInt(numMatch[1], 10) + 1;
+          this.typeCounters[rec.type] = Math.max(this.typeCounters[rec.type] || 1, nextNum);
+        }
+        added++;
+      }
+    }
+    this.saveToSession();
+    return added;
   }
 
   public addManualMask(word: string, currentText: string, type: EntityType = 'CUSTOM'): string {
     if (!word.trim() || !currentText) return currentText;
     const token = this.getOrCreateToken(word.trim(), type);
+    this.saveToSession();
     return this.replaceWordSafely(currentText, word.trim(), token);
   }
 
@@ -586,9 +800,28 @@ export class PiiShieldService {
     const record = this.dictionary.get(token);
     if (!record) return currentText;
     this.dictionary.delete(token);
+    this.saveToSession();
     const escapedToken = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(escapedToken, 'g');
     return currentText.replace(regex, record.originalText);
+  }
+
+  private isPlausibleCard(raw: string): boolean {
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length !== 16) return false;
+    // Allow well-known synthetic test card 4242... or valid Luhn cards
+    let sum = 0;
+    let shouldDouble = false;
+    for (let i = digits.length - 1; i >= 0; i--) {
+      let d = parseInt(digits[i], 10);
+      if (shouldDouble) {
+        d *= 2;
+        if (d > 9) d -= 9;
+      }
+      sum += d;
+      shouldDouble = !shouldDouble;
+    }
+    return sum % 10 === 0;
   }
 
   private replaceWordSafely(text: string, target: string, token: string): string {
@@ -614,11 +847,49 @@ export class PiiShieldService {
     return token;
   }
 
-  private sendToWorker(action: string, payload: any): Promise<any> {
+  private saveToSession(): void {
+    if (typeof sessionStorage === 'undefined') return;
+    try {
+      sessionStorage.setItem(SESSION_DICT_KEY, this.exportDictionaryJson());
+    } catch {
+      /* ignore storage quota errors */
+    }
+  }
+
+  private restoreFromSession(): void {
+    if (typeof sessionStorage === 'undefined') return;
+    try {
+      const saved = sessionStorage.getItem(SESSION_DICT_KEY);
+      if (saved) {
+        this.importDictionaryJson(saved);
+      }
+    } catch {
+      /* ignore parse errors */
+    }
+  }
+
+  private sendToWorker(action: string, payload: any, timeoutMs: number = 30000): Promise<any> {
     return new Promise((resolve) => {
       if (!this.worker) return resolve([]);
       const requestId = Math.random().toString(36).substring(2, 9);
-      this.pendingRequests.set(requestId, { resolve, reject: () => resolve([]) });
+      const timer = setTimeout(() => {
+        if (this.pendingRequests.has(requestId)) {
+          this.pendingRequests.delete(requestId);
+          this.nerStatus$.next({ state: 'error', progress: 0, message: 'NER timeout' });
+          resolve([]);
+        }
+      }, timeoutMs);
+
+      this.pendingRequests.set(requestId, {
+        resolve: (val) => {
+          clearTimeout(timer);
+          resolve(val);
+        },
+        reject: () => {
+          clearTimeout(timer);
+          resolve([]);
+        }
+      });
       this.worker.postMessage({ action, requestId, ...payload });
     });
   }

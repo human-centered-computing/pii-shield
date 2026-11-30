@@ -1,44 +1,80 @@
-# 🛡️ PII-Shield: Client-Side PII Masking & AI Gateway
+# 🛡️ PII-Shield: Client-Side File PII Masking, OCR & AI Demasking Gateway
 
-![Angular](https://img.shields.io/badge/Angular-DD0031?style=for-the-badge&logo=angular&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
-![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![ONNX Runtime](https://img.shields.io/badge/ONNX-005C84?style=for-the-badge&logo=onnx&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)
+[![Angular](https://img.shields.io/badge/Angular-16-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.io/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-3.3-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![Tesseract.js](https://img.shields.io/badge/OCR-Tesseract.js_v5-5C6BC0?style=for-the-badge)](https://github.com/naptha/tesseract.js)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg?style=for-the-badge)](LICENSE)
 
-**PII-Shield** is a privacy-first, 100% client-side web application that detects and masks Personally Identifiable Information (PII) directly in the browser before sending user prompts and documents to Large Language Models (e.g., Gemini, OpenAI).
+> **Live Web App (GitHub Pages):** **[https://human-centered-computing.github.io/pii-shield/](https://human-centered-computing.github.io/pii-shield/)**
 
-Operating entirely without a backend server, it acts as a secure local gateway using Web Workers and in-browser Transformers to ensure no unmasked sensitive data ever leaves your device.
+**PII-Shield** is a privacy-first, **100% client-side** web application that masks sensitive personal data (PII / KVKK / GDPR) inside any document before sending it to an AI model (ChatGPT, Claude, Gemini, OpenAI, or local Ollama), and then **automatically restores (demasks)** the original values in the AI's response.
 
----
-
-## 🚀 Features
-
-* **100% Client-Side Execution:** All data processing happens locally in the user's browser (RAM). Zero server dependency and no data is sent to external databases.
-* **Multi-Format Document Parsing:** Supports drag-and-drop text extraction for `.txt`, `.csv`, `.docx` (via mammoth.js), and `.pdf` (via pdf.js).
-* **Hybrid Entity Detection (NER):** 
-  * *AI-Powered:* Detects Persons (PER) and Organizations (ORG) using `@xenova/transformers` (browser-based BERT model).
-  * *Rule-Based (Regex):* Instantly captures standard formats like Email addresses and Phone numbers.
-* **Human-in-the-Loop (HITL):** Review automatically detected masks in a local dictionary. You can easily remove false positives or manually highlight and add custom masks before querying the AI.
-* **Seamless Demasking:** Automatically restores placeholder tags (e.g., `[PERSON_1]`) in the LLM's response back to their original sensitive values, providing a fully legible final output.
+No raw files, text, or unmasked personal data ever leave your browser.
 
 ---
 
-## 🧠 Architecture Overview
-
-The following diagram illustrates how PII-Shield isolates and processes data entirely on the client side:
+## 🔄 How It Works (End-to-End Privacy Workflow)
 
 ```mermaid
-flowchart TD
-    User["User / Document Upload"] -->|"Drag & Drop / Text Input"| ShieldEditor["ShieldEditor Component"]
-    ShieldEditor -->|"Read TXT, CSV, DOCX, PDF"| FileUploader["FileUploader Component"]
-    FileUploader -->|"Extracted Raw Text"| ShieldEditor
-    ShieldEditor -->|"RxJS debounce 600ms"| PIIService["PiiShield Service"]
-    PIIService -->|"Post Message: extract_entities"| Worker["Web Worker: pii-shield.worker.ts"]
-    Worker -->|"@xenova/transformers BERT NER"| Worker
-    Worker -->|"Return PER / ORG entities"| PIIService
-    PIIService -->|"Regex EMAIL, PHONE & HITL Manual Masks"| PIIService
-    PIIService -->|"Masked Text & RAM Dictionary"| ShieldEditor
-    ShieldEditor -->|"Send Masked Prompt"| LLMService["LLM API Service"]
-    LLMService -->|"AI Response with Tags"| ShieldEditor
-    ShieldEditor -->|"Demask via Dictionary"| DemaskedView["Restored Original Text"]
+flowchart LR
+    A["1. Upload File / Paste Text\n(PDF, OCR, DOCX, TXT, CSV, MD, JSON, Image)"] --> B["2. Client-Side Masking\n(Rules + Optional Browser BERT NER + HITL)"]
+    B --> C["3. Safe AI Query\n(Gemini, OpenAI, Ollama, or Copy to ChatGPT/Claude)"]
+    C --> D["4. Reverse Demasker\n(Restores Original Values & Downloads Restored File)"]
+```
+
+1. **Upload Any Document or Image:** Drag and drop `.pdf` (both digital text-layer and scanned raster PDFs via built-in Tesseract.js OCR), `.docx`, `.txt`, `.csv`, `.md`, `.json`, `.yaml`, or images (`.png`, `.jpg`, `.webp`).
+2. **Automatic & Manual Masking (100% in Browser):**
+   - Replaces names, organizations, TCKN/SSN, passports, IBANs, credit cards, addresses, phone numbers, emails, API keys, passwords, and KVKK special-category fields with numbered tokens like `[PERSON_1]`, `[IBAN_1]`, `[ADDRESS_1]`.
+   - Optionally enable **AI NER (BERT)** to run quantized Transformers (`@xenova/transformers`) inside a browser Web Worker for unstructured prose.
+   - Use **Human-in-the-Loop (HITL)** editing to add/remove masks or export/import your token dictionary (`.json`).
+3. **Query AI Without Data Leaks:**
+   - Use the **Built-in AI Gateway** (Offline Demo Simulation, Google Gemini, OpenAI, or Custom/Local Ollama endpoint), **or** click **Copy AI Prompt + Masked** to paste safely into ChatGPT/Claude/DeepSeek.
+4. **Restore Original Values (Demasking):**
+   - The AI response returns containing only `[TOKEN]` tags.
+   - **PII-Shield** automatically replaces every `[TOKEN]` back to its original real value in the **Restored Output** or **Reverse Demasker** panel, ready to copy or download.
+
+---
+
+## ✨ Key Features
+
+- **100% Client-Side Execution:** All parsing, OCR, BERT NER, masking, and demasking run strictly in browser RAM & Web Workers.
+- **Hybrid PDF & Image OCR:** Self-hosted `pdfjs-dist` worker + `tesseract.js` v5 LSTM (Turkish + English) with contrast stretching and adaptive thresholding.
+- **Priority-Based Non-Overlapping Engine:** Ensures emails, addresses, secrets, and compound IDs are never split or partially exposed.
+- **Bidirectional Key Management:** Session persistence + Export/Import `.json` key dictionary for long ChatGPT/Claude sessions.
+- **Multi-Language UI:** Türkçe, English, Deutsch, Français, Español.
+
+---
+
+## 🚀 Run Locally
+
+### Node.js / Angular CLI
+```bash
+git clone https://github.com/human-centered-computing/pii-shield.git
+cd pii-shield
+npm install
+npm start
+```
+Open `http://localhost:4200`.
+
+### Docker
+```bash
+docker build -t pii-shield .
+docker run -d -p 8080:80 pii-shield
+```
+Open `http://localhost:8080`.
+
+---
+
+## 🌐 Deploying on GitHub Pages
+
+This repository includes [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) configured for automatic deployment:
+1. Go to **Settings → Pages** in this repository.
+2. Set **Build and deployment → Source** to **GitHub Actions**.
+3. Every push to `main` builds with `--base-href /pii-shield/` and publishes directly to `https://human-centered-computing.github.io/pii-shield/`.
+
+---
+
+## 📜 License
+
+Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).

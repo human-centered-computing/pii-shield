@@ -1,0 +1,155 @@
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const ts = require('typescript');
+
+// Compile real Angular PiiShieldService (stripping Angular/RxJS runtime decorator dependencies for Node test)
+const servicePath = path.join(__dirname, 'src/app/services/pii-shield.service.ts');
+let tsSource = fs.readFileSync(servicePath, 'utf8');
+tsSource = tsSource
+  .replace(/import\s+\{\s*Injectable\s*\}\s+from\s+'@angular\/core';/, 'const Injectable = () => (cls) => cls;')
+  .replace(/import\s+\{\s*BehaviorSubject\s*\}\s+from\s+'rxjs';/, 'class BehaviorSubject { constructor(v){this.v=v;} next(v){this.v=v;} }')
+  .replace(/new URL\([^)]+\)/g, "''");
+
+const jsOutput = ts.transpileModule(tsSource, {
+  compilerOptions: {
+    module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2020,
+    experimentalDecorators: true
+  }
+}).outputText;
+
+const mod = { exports: {} };
+const sandbox = {
+  module: mod,
+  exports: mod.exports,
+  require,
+  console,
+  process,
+  setTimeout,
+  clearTimeout
+};
+vm.runInNewContext(jsOutput, sandbox, { filename: 'pii-shield.service.js' });
+
+const { PiiShieldService } = mod.exports;
+
+async function runTests() {
+  let failures = 0;
+  const assert = (cond, msg) => {
+    if (!cond) {
+      console.error(`❌ FAIL: ${msg}`);
+      failures++;
+    } else {
+      console.log(`✅ PASS: ${msg}`);
+    }
+  };
+
+  const svc = new PiiShieldService();
+
+  // 1. Official 12-page Benchmark Audit (via TranslationService Turkish sampleText)
+  const transPath = path.join(__dirname, 'src/app/services/translation.service.ts');
+  const transSource = fs.readFileSync(transPath, 'utf8');
+  const trSampleMatch = transSource.match(/sampleText:\s*`([\s\S]*?)`,\s*\n\s*samplePrompt:/);
+  const sampleText = trSampleMatch ? trSampleMatch[1] : '';
+  assert(sampleText.length > 2000, 'Loaded full TR stress test sampleText');
+
+  svc.resetDictionary();
+  const maskedSample = await svc.maskData(sampleText, 'multi', true, false);
+  const dictRecords = svc.getDictionaryRecords();
+
+  const benchmark = JSON.parse(fs.readFileSync(path.join(__dirname, 'benchmark.json'), 'utf8'));
+  let benchmarkDetected = 0;
+  const missedBenchmark = [];
+  for (const item of benchmark.entities) {
+    const found = dictRecords.find(r => r.originalText.toLowerCase() === item.value.toLowerCase());
+    if (found) {
+      benchmarkDetected++;
+    } else if (maskedSample.includes(item.value)) {
+      missedBenchmark.push(`${item.label}: "${item.value}"`);
+    } else {
+      // Masked inside a larger span (acceptable)
+      benchmarkDetected++;
+    }
+  }
+  console.log(`\n[BENCHMARK] Detected/Covered: ${benchmarkDetected}/${benchmark.entities.length}`);
+  if (missedBenchmark.length > 0) {
+    console.log('Missed benchmark items:', missedBenchmark);
+  }
+  assert(benchmarkDetected >= 88, `Benchmark recall >= 88/89 (got ${benchmarkDetected}/89)`);
+
+  // Check İkamet adresi label is preserved (not swallowed into ADDRESS token)
+  assert(maskedSample.includes('İkamet adresi: [ADDRESS_'), 'İkamet adresi label preserved outside [ADDRESS_*] token');
+
+  // Check negative controls remain unmasked
+  const negativeChecks = [
+    'Model B',
+    'Section 3',
+    '6 × 7 = 42',
+    'Stok durumu: Yok',
+    '123, 45, 67',
+    '2018',
+    'Banka kelimesi başlıkta tek başına'
+  ];
+  for (const phrase of negativeChecks) {
+    assert(maskedSample.includes(phrase), `Negative control preserved: "${phrase}"`);
+  }
+
+  // Roundtrip exact restore on full sample
+  const restoredSample = svc.demaskData(maskedSample);
+  assert(restoredSample === sampleText, 'Exact lossless roundtrip demasking on full stress test');
+
+  // 2. Real-World Arbitrary Turkish & English Document Test
+  console.log('\n[REAL-WORLD GENERAL DOCUMENTS]');
+  svc.resetDictionary();
+  const realDoc = [
+    'Ad Soyad: Ahmet Yılmaz',
+    'Yetkili: Dr. Ayşe Kaya',
+    'Şirket: Anadolu Teknoloji A.Ş.',
+    'T.C. Kimlik No: 28491029384',
+    'IBAN: TR33 0006 1005 1978 6457 8413 26',
+    'Telefon: +90 532 456 78 90',
+    'E-posta: ahmet.yilmaz@anadolutek.com.tr',
+    'Adres: Atatürk Bulvarı, Çankaya Mahallesi No: 45 D: 3, 06680 Çankaya / Ankara',
+    'API Key: sk-proj-TestRealLookingSecretKey9876543210abcdef',
+    'Contact: Mr. John Smith at Acme Innovation LLC, 742 Evergreen Terrace Street, Suite 4B, Springfield, IL 62704'
+  ].join('\n');
+
+  const maskedReal = await svc.maskData(realDoc, 'multi', false, false);
+  assert(!maskedReal.includes('Ahmet Yılmaz'), 'Arbitrary Turkish name masked');
+  assert(!maskedReal.includes('Ayşe Kaya'), 'Honorific name masked');
+  assert(!maskedReal.includes('Anadolu Teknoloji A.Ş.'), 'Turkish company A.Ş. masked');
+  assert(!maskedReal.includes('28491029384'), 'Arbitrary TCKN masked');
+  assert(!maskedReal.includes('TR33 0006'), 'Arbitrary IBAN masked');
+  assert(!maskedReal.includes('+90 532 456 78 90'), 'Arbitrary phone masked');
+  assert(!maskedReal.includes('ahmet.yilmaz@anadolutek.com.tr'), 'Arbitrary email masked');
+  assert(!maskedReal.includes('Çankaya Mahallesi'), 'Arbitrary Turkish address masked');
+  assert(!maskedReal.includes('sk-proj-TestRealLookingSecretKey'), 'OpenAI-style sk-proj key masked');
+  assert(!maskedReal.includes('John Smith'), 'English honorific name masked');
+  assert(!maskedReal.includes('Acme Innovation LLC'), 'English LLC org masked');
+  assert(!maskedReal.includes('742 Evergreen Terrace Street'), 'English street address masked');
+
+  // 3. Simulated AI Response (with Markdown escapes & spacing variations) + Export/Import Dictionary Roundtrip
+  const exportedJson = svc.exportDictionaryJson();
+  const svc2 = new PiiShieldService();
+  svc2.resetDictionary();
+  const importedCount = svc2.importDictionaryJson(exportedJson);
+  assert(importedCount >= 10, `Dictionary JSON export/import restored ${importedCount} tokens`);
+
+  const personToken = svc2.getDictionaryRecords().find(r => r.originalText === 'Ahmet Yılmaz')?.token;
+  const orgToken = svc2.getDictionaryRecords().find(r => r.originalText.includes('Anadolu Teknoloji'))?.token;
+  const escapedPersonToken = personToken.replace('[', '\\[').replace('_', '\\_').replace(']', '\\]');
+  const fakeAiOutput = `Özet: ${escapedPersonToken} adlı kişi ${orgToken.replace('_', ' ')} şirketinde çalışmaktadır.`;
+  const demaskResult = svc2.demaskWithStats(fakeAiOutput);
+  assert(
+    demaskResult.text.includes('Ahmet Yılmaz') && demaskResult.text.includes('Anadolu Teknoloji A.Ş.'),
+    'Demasker handles Markdown-escaped and space-separated tokens from AI outputs'
+  );
+  assert(demaskResult.restoredCount >= 2, `Restored token counter accurate (${demaskResult.restoredCount})`);
+
+  console.log(`\n========================================`);
+  console.log(failures === 0 ? 'ALL TESTS PASSED!' : `${failures} TEST(S) FAILED!`);
+  console.log(`========================================`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+runTests();

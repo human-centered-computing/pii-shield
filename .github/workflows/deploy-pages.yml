@@ -20,6 +20,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    env:
+      NG_CLI_ANALYTICS: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,6 +37,11 @@ jobs:
 
       - name: Build with base-href for GitHub Pages
         run: npx ng build --configuration production --base-href /${{ github.event.repository.name }}/
+
+      - name: Prepare static Pages fallback and .nojekyll
+        run: |
+          cp dist/pii-shield/index.html dist/pii-shield/404.html
+          touch dist/pii-shield/.nojekyll
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

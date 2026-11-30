@@ -34,6 +34,10 @@ export class OcrService {
       try {
         const { createWorker } = await import('tesseract.js');
 
+        const baseUri = typeof document !== 'undefined' ? document.baseURI : '/';
+        const workerPath = new URL('assets/tesseract/worker.min.js', baseUri).href;
+        const corePath = new URL('assets/tesseract', baseUri).href;
+
         this.worker = await createWorker(['tur', 'eng'], 1 /* OEM.LSTM_ONLY */, {
           logger: (m: any) => {
             if (onProgress && typeof m.progress === 'number') {
@@ -41,9 +45,9 @@ export class OcrService {
               onProgress(friendlyStatus, m.progress);
             }
           },
-          workerPath: '/assets/tesseract/worker.min.js',
+          workerPath,
           langPath: 'https://tessdata.projectnaptha.com/4.0.0_fast',
-          corePath: '/assets/tesseract/tesseract-core-simd-lstm.wasm.js',
+          corePath,
           workerBlobURL: false,
           cacheMethod: 'write',
         });

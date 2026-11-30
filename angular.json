@@ -29,29 +29,34 @@
               "src/favicon.ico",
               "src/assets",
               {
+                "glob": "pdf.worker.min.js",
+                "input": "node_modules/pdfjs-dist/build",
+                "output": "assets/pdfjs/"
+              },
+              {
                 "glob": "worker.min.js",
                 "input": "node_modules/tesseract.js/dist",
-                "output": "/assets/tesseract/"
+                "output": "assets/tesseract/"
               },
               {
                 "glob": "tesseract-core-simd-lstm.wasm.js",
                 "input": "node_modules/tesseract.js-core",
-                "output": "/assets/tesseract/"
+                "output": "assets/tesseract/"
               },
               {
                 "glob": "tesseract-core-simd-lstm.wasm",
                 "input": "node_modules/tesseract.js-core",
-                "output": "/assets/tesseract/"
+                "output": "assets/tesseract/"
               },
               {
                 "glob": "tesseract-core-lstm.wasm.js",
                 "input": "node_modules/tesseract.js-core",
-                "output": "/assets/tesseract/"
+                "output": "assets/tesseract/"
               },
               {
                 "glob": "tesseract-core-lstm.wasm",
                 "input": "node_modules/tesseract.js-core",
-                "output": "/assets/tesseract/"
+                "output": "assets/tesseract/"
               }
             ],
             "styles": [
@@ -101,5 +106,8 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": false
   }
 }
