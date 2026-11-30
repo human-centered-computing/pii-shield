@@ -200,6 +200,34 @@ async function runTests() {
   const restoredUdf = svcUdf.demaskData(maskedUdf);
   assert(restoredUdf === uyapPlainText, 'Lossless demasking on .udf extracted content');
 
+  // 5. Real-World Uploaded File Name Formats (Free-text, Table/Newline, ALL-CAPS surname, Apostrophe suffixes)
+  console.log('\n[FREE-TEXT & REAL-WORLD NAME FORMATS]');
+  const svcNames = new PiiShieldService();
+  svcNames.resetDictionary();
+  const realNamesDoc = [
+    'Adı Soyadı\nMurat Delen',
+    'Ad\tZeynep',
+    'Soyad\tAydın',
+    'DAVACI : Ahmet YILMAZ (TC: 28491029384)',
+    'VEKİLİ : Av. Fatma KAYA',
+    "Davacı Ahmet Yılmaz tarafından davalı Mehmet Demir'e ihtarname gönderildi.",
+    'Toplantıya Ayşe Şahin ve İbrahim Çelik katıldı. Merhaba, benim adım Caner Öztürk.',
+    'İmza: MURAT DELEN'
+  ].join('\n');
+
+  const maskedNames = await svcNames.maskData(realNamesDoc, 'multi', false, false);
+  assert(!maskedNames.includes('Murat Delen'), 'Table/newline Adı Soyadı masked');
+  assert(!maskedNames.includes('Zeynep'), 'Tab-separated Ad masked');
+  assert(!maskedNames.includes('Aydın'), 'Tab-separated Soyad masked');
+  assert(!maskedNames.includes('Ahmet YILMAZ'), 'UYAP DAVACI + ALL-CAPS surname before (TC:) masked');
+  assert(!maskedNames.includes('Fatma KAYA'), 'Honorific Av. + ALL-CAPS surname masked');
+  assert(!maskedNames.includes('Ahmet Yılmaz'), 'Unlabeled free-text name before lowercase word masked');
+  assert(!maskedNames.includes('Mehmet Demir'), 'Unlabeled free-text name with Turkish apostrophe suffix masked');
+  assert(!maskedNames.includes('Ayşe Şahin') && !maskedNames.includes('İbrahim Çelik'), 'Free-text Turkish names without labels masked');
+  assert(!maskedNames.includes('Caner Öztürk'), 'benim adım + name masked');
+  assert(!maskedNames.includes('MURAT DELEN'), 'ALL-CAPS labeled İmza name masked');
+  assert(svcNames.demaskData(maskedNames) === realNamesDoc, 'Lossless demask on all real-world name formats');
+
   console.log(`\n========================================`);
   console.log(failures === 0 ? 'ALL TESTS PASSED!' : `${failures} TEST(S) FAILED!`);
   console.log(`========================================`);

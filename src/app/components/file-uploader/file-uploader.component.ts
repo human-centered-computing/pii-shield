@@ -242,7 +242,8 @@ export class FileUploaderComponent implements OnDestroy {
   }
 
   private emitText(name: string, ext: string, text: string): void {
-    this.textExtracted.emit(text);
-    this.fileProcessed.emit({ name, ext, text });
+    const normalized = (text || '').replace(/\u00A0/g, ' ').replace(/\r\n/g, '\n');
+    this.textExtracted.emit(normalized);
+    this.fileProcessed.emit({ name, ext, text: normalized });
   }
 }

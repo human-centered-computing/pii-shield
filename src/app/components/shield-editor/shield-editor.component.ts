@@ -158,6 +158,7 @@ export class ShieldEditorComponent implements OnInit, OnDestroy {
 
   public onFileTextExtracted(t: string) {
     this.rawText = t;
+    this.isOriginalViewMode = false;
     this.piiShieldService.resetDictionary();
     this.processMasking(t);
   }

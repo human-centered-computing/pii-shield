@@ -152,6 +152,120 @@ export class PiiShieldService {
     'page', 'version', 'rgb', 'iso', 'sku', 'test', 'pii', 'kvkk', 'gdpr', 'dlp', 'ocr', 'ner'
   ]);
 
+  private readonly nonPersonWords = new Set<string>([
+    'mahallesi', 'mah', 'caddesi', 'cad', 'sokak', 'sok', 'bulvarı', 'bulvari', 'blv',
+    'üniversitesi', 'universitesi', 'bankası', 'bankasi', 'hastanesi', 'bakanlığı', 'bakanligi',
+    'belediyesi', 'müdürlüğü', 'mudurlugu', 'başkanlığı', 'baskanligi', 'mahkemesi', 'holding',
+    'a.ş', 'a.ş.', 'ltd', 'şti', 'inc', 'llc', 'corp', 'gmbh', 'street', 'avenue', 'road',
+    'boulevard', 'drive', 'kuvvetleri', 'köprüsü', 'koprusu', 'meydanı', 'meydani', 'ilçesi',
+    'ilcesi', 'ili', 'bölümü', 'bolumu', 'bölüm', 'bolum', 'sayfa', 'madde', 'fıkra', 'fikra',
+    'tarih', 'sayı', 'sayi', 'konu', 'ek', 'model', 'plan', 'stok', 'durumu', 'section',
+    'standard', 'sample', 'maskelenmemeli', 'test', 'türkiye', 'turkiye', 'ankara', 'istanbul',
+    'izmir', 'bursa', 'antalya', 'adana', 'konya', 'almanya', 'berlin', 'tarafından',
+    'tarafindan', 'aleyhine', 'hakkında', 'hakkinda', 've', 'ile', 'veya', 'için', 'icin'
+  ]);
+
+  private readonly allCapsNonNameWords = new Set<string>([
+    'TC', 'TCKN', 'VKN', 'IBAN', 'CVV', 'CVC', 'API', 'JWT', 'SSH', 'IMEI', 'MAC', 'IP',
+    'PIN', 'SIM', 'SMS', 'KEP', 'SGK', 'UYAP', 'KVKK', 'GDPR', 'DLP', 'OCR', 'NER', 'PII',
+    'HTML', 'JSON', 'XML', 'YAML', 'CSV', 'TSV', 'PDF', 'DOCX', 'UDF', 'TXT', 'PNG', 'JPG',
+    'TL', 'TRY', 'USD', 'EUR', 'GBP', 'RGB', 'SKU', 'ISO', 'TEST', 'MODEL', 'PLAN', 'SECTION',
+    'PAGE', 'VERSION', 'NO', 'NOT', 'YOK', 'VAR', 'EVET', 'HAYIR', 'DAVACI', 'DAVALI', 'VEKİLİ',
+    'VEKILI', 'MAHKEME', 'MAHKEMESİ', 'MAHKEMESI', 'KONU', 'TARİH', 'TARIH', 'SAYI', 'SAYI:',
+    'AD', 'SOYAD', 'ADI', 'SOYADI', 'İSİM', 'ISIM', 'SOYİSİM', 'SOYISIM', 'ADRES', 'TELEFON',
+    'E-POSTA', 'EPOSTA', 'EMAIL', 'MASKELENMEMELİ', 'MASKELENMEMELI', 'SUBJECT', 'STRESS',
+    'VALUE', 'ONLY', 'DOB', 'MFA', 'VIN', 'CCTV', 'RH', 'AB', 'AR', 'GE', 'AŞ', 'LTD'
+  ]);
+
+  private readonly commonFirstNames = new Set<string>([
+    // Common Turkish male & female first names (normalized with normTr)
+    'ahmet', 'mehmet', 'mustafa', 'ali', 'hüseyin', 'hasan', 'ibrahim', 'ismail', 'osman', 'yusuf',
+    'murat', 'ömer', 'ramazan', 'halil', 'süleyman', 'abdullah', 'mahmut', 'recep', 'salih', 'fatih',
+    'kadir', 'emre', 'hakan', 'adem', 'kemal', 'yaşar', 'bekir', 'musa', 'metin', 'bayram',
+    'serkan', 'gökhan', 'burak', 'uğur', 'yasin', 'volkan', 'onur', 'sinan', 'cem', 'tolga',
+    'can', 'caner', 'barış', 'selçuk', 'erkan', 'ercan', 'tuncay', 'turgut', 'orhan', 'ilhan',
+    'ayhan', 'erhan', 'ferhat', 'sedat', 'vedat', 'suat', 'nihat', 'fuat', 'cihat', 'fırat',
+    'koray', 'kıvanç', 'çağlar', 'çağrı', 'alper', 'alperen', 'batuhan', 'berk', 'berkay', 'kerem',
+    'kaan', 'kağan', 'mert', 'arda', 'emir', 'emirhan', 'enes', 'furkan', 'yusuf', 'yunus',
+    'tarık', 'levent', 'bülent', 'cüneyt', 'taner', 'soner', 'ilker', 'alparslan', 'yavuz', 'selim',
+    'baran', 'deniz', 'efe', 'ege', 'doruk', 'tuna', 'umut', 'utku', 'yiğit', 'zafer',
+    'cengiz', 'erdal', 'erdem', 'erdi', 'eren', 'ertuğrul', 'faruk', 'fikret', 'gürkan', 'güven',
+    'harun', 'haydar', 'hikmet', 'hüsnü', 'ihsan', 'izzet', 'kamil', 'kazım', 'kenan', 'lütfü',
+    'melih', 'mesut', 'mithat', 'muammer', 'muhammed', 'muhammet', 'muharrem', 'mücahit', 'naci', 'nazım',
+    'necati', 'necdet', 'nejat', 'niyazi', 'nurettin', 'nuri', 'oktay', 'olcay', 'oğuz', 'oğuzhan',
+    'özcan', 'özgür', 'polat', 'rıza', 'rıdvan', 'sabri', 'saffet', 'samet', 'sami', 'savaş',
+    'sefa', 'selahattin', 'semih', 'serdar', 'serhat', 'sertan', 'seyit', 'sezer', 'şahin', 'şeref',
+    'şükrü', 'taha', 'tahir', 'talha', 'tamer', 'tayfun', 'tevfik', 'timur', 'tuğrul', 'turan',
+    'ümit', 'veysel', 'yalçın', 'yılmaz', 'yüksel', 'zeki', 'ziya', 'şenol', 'birol', 'erol',
+    'fatma', 'ayşe', 'emine', 'hatice', 'zeynep', 'elif', 'meryem', 'şerife', 'zehra', 'sultan',
+    'hanife', 'merve', 'havva', 'zeliha', 'esra', 'fadime', 'özlem', 'hacer', 'yasemin', 'melek',
+    'hülya', 'sevgi', 'nuray', 'nurgül', 'gül', 'gülay', 'gülşen', 'gülten', 'gülcan', 'gülsüm',
+    'dilek', 'sevda', 'sevil', 'sevim', 'ayten', 'aynur', 'aysel', 'aysun', 'aytül', 'arzu',
+    'aslı', 'aslıhan', 'aylin', 'ayça', 'aybüke', 'bahar', 'banu', 'başak', 'begüm', 'belgin',
+    'berna', 'berrak', 'betül', 'beyza', 'bilge', 'birgül', 'bircan', 'buket', 'burcu', 'burçin',
+    'büşra', 'canan', 'cansu', 'cemile', 'cemre', 'ceren', 'ceyhun', 'ceyda', 'ceyhan', 'ciğdem',
+    'çiğdem', 'damla', 'defne', 'demet', 'derya', 'didem', 'dilber', 'duygu', 'ebru', 'ece',
+    'ecem', 'eda', 'ela', 'elmas', 'emel', 'emrah', 'esma', 'esin', 'eylem', 'ezgi',
+    'feyza', 'filiz', 'funda', 'gamze', 'gizem', 'gonca', 'gökçe', 'gözde', 'güneş', 'hande',
+    'handan', 'hazal', 'hazar', 'hilal', 'ırmak', 'ilayda', 'ilknur', 'ipek', 'irem', 'kader',
+    'kadriye', 'kevser', 'kübra', 'leyla', 'lale', 'melda', 'mehtap', 'melike', 'melis', 'melisa',
+    'meltem', 'menekşe', 'mine', 'miray', 'muge', 'müge', 'münevver', 'nazan', 'nazlı', 'nebahat',
+    'necla', 'neşe', 'nehir', 'neslihan', 'nesrin', 'nevin', 'nil', 'nilay', 'nilgün', 'nilüfer',
+    'nimet', 'nisa', 'nur', 'nuran', 'nurcan', 'nuriye', 'nurten', 'oya', 'öykü', 'özge',
+    'pelinsu', 'pelin', 'perihan', 'pınar', 'rabia', 'rahime', 'rana', 'reyhan', 'rukiye', 'rüya',
+    'saadet', 'sabiha', 'saliha', 'sanem', 'seda', 'sedef', 'selen', 'selin', 'selma', 'selvi',
+    'sema', 'semra', 'sena', 'serap', 'serpil', 'sevcan', 'sevgül', 'sevilay', 'sevinç', 'sezen',
+    'sıla', 'sibel', 'simge', 'sinem', 'songül', 'suzan', 'süheyla', 'şebnem', 'şehriban', 'şeyda',
+    'şeyma', 'şule', 'tuba', 'tuğba', 'tuğçe', 'tülay', 'tülin', 'türkan', 'ülkü', 'ümmü',
+    'yağmur', 'yeliz', 'yeşim', 'yeter', 'yıldız', 'yonca', 'yüksel', 'zübeyde', 'züleyha',
+    // Common international / English / European first names
+    'john', 'james', 'robert', 'michael', 'william', 'david', 'richard', 'joseph', 'thomas', 'charles',
+    'christopher', 'daniel', 'matthew', 'anthony', 'mark', 'donald', 'steven', 'paul', 'andrew', 'joshua',
+    'kenneth', 'kevin', 'brian', 'george', 'timothy', 'ronald', 'edward', 'jason', 'jeffrey', 'ryan',
+    'jacob', 'gary', 'nicholas', 'eric', 'jonathan', 'stephen', 'larry', 'justin', 'scott', 'brandon',
+    'benjamin', 'samuel', 'gregory', 'alexander', 'patrick', 'frank', 'raymond', 'jack', 'dennis', 'jerry',
+    'mary', 'patricia', 'jennifer', 'linda', 'elizabeth', 'barbara', 'susan', 'jessica', 'sarah', 'karen',
+    'lisa', 'nancy', 'betty', 'margaret', 'sandra', 'ashley', 'kimberly', 'emily', 'donna', 'michelle',
+    'carol', 'amanda', 'dorothy', 'melissa', 'deborah', 'stephanie', 'rebecca', 'sharon', 'laura', 'cynthia',
+    'kathleen', 'amy', 'angela', 'shirley', 'anna', 'brenda', 'pamela', 'emma', 'nicole', 'helen',
+    'samantha', 'katherine', 'christine', 'debra', 'rachel', 'carolyn', 'janet', 'catherine', 'maria', 'heather',
+    'olivia', 'sophia', 'isabella', 'mia', 'charlotte', 'amelia', 'harper', 'evelyn', 'abigail', 'emily',
+    'hans', 'peter', 'klaus', 'stefan', 'andreas', 'lukas', 'maximilian', 'felix', 'leon', 'jonas',
+    'jean', 'pierre', 'michel', 'philippe', 'alain', 'claire', 'sophie', 'camille', 'julie', 'marie',
+    'carlos', 'juan', 'jose', 'luis', 'antonio', 'manuel', 'javier', 'miguel', 'elena', 'lucia'
+  ]);
+
+  private normTr(s: string): string {
+    return (s || '')
+      .replace(/İ/g, 'i')
+      .replace(/I/g, 'ı')
+      .toLowerCase();
+  }
+
+  private isValidPersonCandidate(candidate: string): boolean {
+    if (!candidate) return false;
+    const trimmed = candidate.trim();
+    if (trimmed.length < 2 || trimmed.length > 65) return false;
+    const lower = this.normTr(trimmed);
+    if (this.labelBlacklist.has(lower) || this.nonPersonWords.has(lower)) return false;
+
+    const words = trimmed.split(/[^\S\r\n]+/).filter(Boolean);
+    if (words.length === 0 || words.length > 4) return false;
+
+    for (const w of words) {
+      const cleanW = w.replace(/[.,'-]/g, '');
+      if (!cleanW) return false;
+      if (cleanW.length === 1 && words.length === 1) return false;
+      if (/^\d+$/.test(cleanW)) return false;
+      if (!/^[A-ZÇĞİÖŞÜ]/.test(w)) return false;
+      const wNorm = this.normTr(cleanW);
+      if (this.nonPersonWords.has(wNorm) || this.allCapsNonNameWords.has(cleanW.toUpperCase())) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   constructor() {
     this.initWorker();
     this.restoreFromSession();
@@ -529,25 +643,82 @@ export class PiiShieldService {
     // ========================================================================
     // STAGE 7B: GENERAL PERSON & ORGANIZATION DETECTION (Any arbitrary file!)
     // ========================================================================
-    // 1. Labeled Person Names (Ad Soyad, Full Name, Hasta Adı, UYAP/Legal Roles, etc.)
-    addRegexMatches(
-      /(?:Ad[ıi]?\s+Soyad[ıi]?|Ad[ıi]\s+ve\s+Soyad[ıi]|Tam\s+[Aa]d|Ana\s+kayıt\s+adı|Hasta\s+Adı|Müşteri\s+Adı|Personel\s+Adı|Yetkili(?:\s+Kişi)?|İmza\s+Sahibi|Anne\s+adı|Baba\s+adı|Kızlık\s+soyadı|Davac[ıi]|Daval[ıi]|Vekili|Müvekkil|San[ıi]k|Şüpheli|Tan[ıi]k|Mağdur|Müşteki|Alacakl[ıi]|Borçlu|Ad|Soyad|Full\s+Name|Subject\s+name|First\s+Name|Last\s+Name|Customer\s+Name|Patient\s+Name|Employee\s+Name|Contact\s+Person|Name)\s*[:=][ \t]*([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]{1,25}(?:[ \t]+[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]{1,25}){0,3})(?=[ \t]*[\r\n,;|]|$)/gi,
-      'PERSON',
-      86,
-      1,
-      (v) => /^[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]*)*$/.test(v) && !this.labelBlacklist.has(v.toLowerCase())
-    );
+    // 1. Labeled Person Names (Case-insensitive labels + strictly case-sensitive capitalized name capture)
+    const personLabelRegex = /(?:Ad[ıi]?(?:[^\S\r\n]*[-/][^\S\r\n]*|[^\S\r\n]+)Soyad[ıi]?|Ad[ıi][^\S\r\n]+ve[^\S\r\n]+Soyad[ıi]|[İI]sim(?:[^\S\r\n]+Soyisim)?|Tam[^\S\r\n]+[Aa]d|Ana[^\S\r\n]+kayıt[^\S\r\n]+adı|Hasta[^\S\r\n]+Ad[ıi]|Müşteri[^\S\r\n]+Ad[ıi]|Personel[^\S\r\n]+Ad[ıi]|Çalışan[^\S\r\n]+Ad[ıi]|Yetkili(?:[^\S\r\n]+Kişi)?|[İI]mza(?:[^\S\r\n]+Sahibi|layan)?|Anne[^\S\r\n]+ad[ıi]|Baba[^\S\r\n]+ad[ıi]|Kızlık[^\S\r\n]+soyad[ıi]|Davac[ıi]|Daval[ıi]|Vekili?|Müvekkil|San[ıi]k|Şüpheli|Tan[ıi]k|Mağdur|Müşteki|Alacakl[ıi]|Borçlu|Başvuran|Gönderen|Alıc[ıi]|Kirac[ıi]|Kiraya[^\S\r\n]+Veren|Satıc[ıi]|Kefil|Hazırlayan|Düzenleyen|Onaylayan|benim[^\S\r\n]+adım|Ad[ıi]?|Soyad[ıi]?|Full[^\S\r\n]+Name|Subject[^\S\r\n]+name|First[^\S\r\n]+Name|Last[^\S\r\n]+Name|Customer[^\S\r\n]+Name|Patient[^\S\r\n]+Name|Employee[^\S\r\n]+Name|Contact[^\S\r\n]+Person|Plaintiff|Defendant|Applicant|Name)(?:[^\S\r\n]*[:=\-–][^\S\r\n]*|[^\S\r\n]*\r?\n[^\S\r\n]*|[^\S\r\n]+)(?:(?:Sayın|Sn\.|Av\.|Avukat|Dr\.|Prof\.|Mr\.|Mrs\.|Ms\.)[^\S\r\n]+)?/gi;
+    const strictNameAfterLabel = /^([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'.-]{1,25}(?:[^\S\r\n]+[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'.-]{1,25}){0,3})(?=['’]|[^\S\r\n]*(?:[\r\n,;|(\-–/]|$)|[^\S\r\n]+[a-zçğıöşü0-9])/;
+    let lblMatch: RegExpExecArray | null;
+    while ((lblMatch = personLabelRegex.exec(text)) !== null) {
+      const afterPos = lblMatch.index + lblMatch[0].length;
+      const tail = text.slice(afterPos, afterPos + 120);
+      const nameM = strictNameAfterLabel.exec(tail);
+      if (nameM && nameM[1]) {
+        const candidate = nameM[1].trim();
+        if (this.isValidPersonCandidate(candidate)) {
+          addInterval(afterPos, afterPos + candidate.length, candidate, 'PERSON', 87);
+        }
+      }
+    }
 
-    // 2. Salutation / Honorific Names (Sayın Ahmet Yılmaz, Dr. Ayşe Kaya, Mr. John Smith)
+    // 2. Salutation / Honorific Names (Sayın Ahmet Yılmaz, Av. Zeynep KAYA, Dr. Ayşe Kaya, Mr. John Smith)
     addRegexMatches(
-      /(?:Sayın|Sn\.|Mr\.|Mrs\.|Ms\.|Dr\.|Prof\.|Av\.)[ \t]+([A-ZÇĞİÖŞÜ][a-zçğıöşü]+(?:[ \t]+[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]+){1,2})/g,
+      /(?:Sayın|Sn\.|Mr\.|Mrs\.|Ms\.|Miss|Dr\.|Uzm\.[^\S\r\n]*Dr\.|Doç\.[^\S\r\n]*Dr\.|Prof\.[^\S\r\n]*Dr\.|Prof\.|Av\.|Avukat|Hakim|Savc[ıi])[^\S\r\n]+([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'.-]+(?:[^\S\r\n]+[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'.-]+){1,2})(?=['’]|[^\S\r\n]*(?:[\r\n,.;:|(\-–/]|$)|[^\S\r\n]+[a-zçğıöşü0-9])/g,
       'PERSON',
       85,
       1,
-      (v) => !this.labelBlacklist.has(v.toLowerCase())
+      (v) => this.isValidPersonCandidate(v)
     );
 
-    // 3. Synthetic / Benchmark Names
+    // 3. Turkish "Ad SOYAD" Pattern (Titlecase given name + ALL-CAPS surname, e.g. "Murat DELEN", "Ahmet YILMAZ")
+    addRegexMatches(
+      /(?<![\wçğıöşüÇĞİÖŞÜ])([A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,18}(?:[^\S\r\n]+[A-ZÇĞİÖŞÜ][a-zçğıöşü]{1,18}){0,2}[^\S\r\n]+[A-ZÇĞİÖŞÜ]{2,20})(?=['’]|[^\S\r\n]*(?:[\r\n,.;:!?)|(\-–/]|$)|[^\S\r\n]+[a-zçğıöşü0-9])/g,
+      'PERSON',
+      84,
+      1,
+      (v) => this.isValidPersonCandidate(v)
+    );
+
+    // 4. Token-walk Free-Text FirstName + Surname Heuristic (supports Titlecase & ALL-CAPS, never skips after capitalized sentence starters)
+    const capWordRegex = /(?<![\wçğıöşüÇĞİÖŞÜ])([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]{1,22})(?=['’]|(?![\wçğıöşüÇĞİÖŞÜ]))/g;
+    const capWords: Array<{ text: string; start: number; end: number }> = [];
+    let cwMatch: RegExpExecArray | null;
+    while ((cwMatch = capWordRegex.exec(text)) !== null) {
+      capWords.push({
+        text: cwMatch[1],
+        start: cwMatch.index,
+        end: cwMatch.index + cwMatch[1].length
+      });
+    }
+    for (let i = 0; i < capWords.length - 1; i++) {
+      const w1 = capWords[i];
+      if (!this.commonFirstNames.has(this.normTr(w1.text))) continue;
+
+      const w2 = capWords[i + 1];
+      const gap12 = text.slice(w1.end, w2.start);
+      if (!/^[^\S\r\n]+$/.test(gap12)) continue;
+
+      let endToken = w2;
+      let spanCandidate = text.slice(w1.start, w2.end);
+      if (!this.isValidPersonCandidate(spanCandidate)) continue;
+
+      // Optional 3rd name/surname token (e.g., Mehmet Ali Öztürk)
+      if (i + 2 < capWords.length) {
+        const w3 = capWords[i + 2];
+        const gap23 = text.slice(w2.end, w3.start);
+        if (/^[^\S\r\n]+$/.test(gap23)) {
+          const threeWordCandidate = text.slice(w1.start, w3.end);
+          if (this.isValidPersonCandidate(threeWordCandidate)) {
+            endToken = w3;
+            spanCandidate = threeWordCandidate;
+            i++;
+          }
+        }
+      }
+
+      addInterval(w1.start, endToken.end, spanCandidate, 'PERSON', 83);
+      i++;
+    }
+
+    // 5. Synthetic / Benchmark Names
     const namesList = [
       'Deniz Örnek Testkişisi', 'Deniz Örnek', 'Örnek Testkişisi',
       'DENIZ ORNEK', 'Selin Örnek', 'Baran Örnek', 'Mert Örnek', 'Ali Deneme', 'Efe Örnek',
@@ -571,7 +742,7 @@ export class PiiShieldService {
       }
     }
 
-    // 4. Universal Organization Suffixes & Labels
+    // 6. Universal Organization Suffixes & Labels
     addRegexMatches(
       /(?<!\w)([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü0-9&.'-]{1,25}(?:[ \t]+(?:(?:ve|of|and|&)[ \t]+)?[A-ZÇĞİÖŞÜ0-9&][A-ZÇĞİÖŞÜa-zçğıöşü0-9&.'-]{0,25}){0,4}[ \t]+(?:A\.Ş\.|A\.S\.|Ltd\.?[ \t]*Şti\.?|Tic\.?[ \t]*Ltd\.?|Holding|Bankası|Üniversitesi|Hastanesi|Belediyesi|Bakanlığı|Inc\.|LLC|Corp\.|GmbH))(?=[ \t]*[\r\n,.;|]|$)/g,
       'ORG',
@@ -837,7 +1008,7 @@ export class PiiShieldService {
 
   private getOrCreateToken(originalText: string, type: EntityType): string {
     for (const [existingToken, record] of this.dictionary.entries()) {
-      if (record.originalText.toLowerCase() === originalText.toLowerCase() && record.type === type) {
+      if (record.originalText === originalText && record.type === type) {
         return existingToken;
       }
     }
