@@ -529,13 +529,13 @@ export class PiiShieldService {
     // ========================================================================
     // STAGE 7B: GENERAL PERSON & ORGANIZATION DETECTION (Any arbitrary file!)
     // ========================================================================
-    // 1. Labeled Person Names (Ad Soyad, Full Name, Hasta Adı, etc.)
+    // 1. Labeled Person Names (Ad Soyad, Full Name, Hasta Adı, UYAP/Legal Roles, etc.)
     addRegexMatches(
-      /(?:Ad[ıi]?\s+Soyad[ıi]?|Ad[ıi]\s+ve\s+Soyad[ıi]|Tam\s+[Aa]d|Ana\s+kayıt\s+adı|Hasta\s+Adı|Müşteri\s+Adı|Personel\s+Adı|Yetkili(?:\s+Kişi)?|İmza\s+Sahibi|Anne\s+adı|Baba\s+adı|Kızlık\s+soyadı|Ad|Soyad|Full\s+Name|Subject\s+name|First\s+Name|Last\s+Name|Customer\s+Name|Patient\s+Name|Employee\s+Name|Contact\s+Person|Name)\s*[:=][ \t]*([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]{1,25}(?:[ \t]+[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]{1,25}){0,3})(?=[ \t]*[\r\n,;|]|$)/g,
+      /(?:Ad[ıi]?\s+Soyad[ıi]?|Ad[ıi]\s+ve\s+Soyad[ıi]|Tam\s+[Aa]d|Ana\s+kayıt\s+adı|Hasta\s+Adı|Müşteri\s+Adı|Personel\s+Adı|Yetkili(?:\s+Kişi)?|İmza\s+Sahibi|Anne\s+adı|Baba\s+adı|Kızlık\s+soyadı|Davac[ıi]|Daval[ıi]|Vekili|Müvekkil|San[ıi]k|Şüpheli|Tan[ıi]k|Mağdur|Müşteki|Alacakl[ıi]|Borçlu|Ad|Soyad|Full\s+Name|Subject\s+name|First\s+Name|Last\s+Name|Customer\s+Name|Patient\s+Name|Employee\s+Name|Contact\s+Person|Name)\s*[:=][ \t]*([A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]{1,25}(?:[ \t]+[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]{1,25}){0,3})(?=[ \t]*[\r\n,;|]|$)/gi,
       'PERSON',
       86,
       1,
-      (v) => !this.labelBlacklist.has(v.toLowerCase())
+      (v) => /^[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]*(?:[ \t]+[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜa-zçğıöşü'-]*)*$/.test(v) && !this.labelBlacklist.has(v.toLowerCase())
     );
 
     // 2. Salutation / Honorific Names (Sayın Ahmet Yılmaz, Dr. Ayşe Kaya, Mr. John Smith)

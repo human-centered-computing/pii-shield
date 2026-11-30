@@ -17,7 +17,7 @@
 
 ## 🚀 Özellikler
 - **%100 istemci tarafı:** İşleme tarayıcı RAM'inde gerçekleşir; sunucu bağımlılığı ve harici veritabanına veri gönderimi yoktur.
-- **Çok formatlı belge ayrıştırma:** Sürükle-bırak ile TXT, CSV, DOCX (mammoth.js), PDF (pdf.js).
+- **Çok formatlı belge ayrıştırma:** Sürükle-bırak ile PDF (metin katmanlı + OCR), DOCX, UDF (UYAP), TXT, CSV, MD, JSON ve görseller (PNG, JPG, WebP).
 - **Hibrit varlık tanıma (NER):** @xenova/transformers tarayıcı BERT modeli kişi ve kurumları algılar; düzenli ifadeler e-posta ve telefon gibi standart biçimleri yakalar.
 - **İnsan incelemesi (HITL):** Yerel sözlükte maskeleri inceleyin, yanlış pozitifleri kaldırın ve yapay zekâya sormadan önce özel maskeler ekleyin.
 - **Maskeyi geri açma:** LLM yanıtındaki [PERSON_1] gibi etiketler özgün hassas değerlere dönüştürülür.

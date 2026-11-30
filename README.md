@@ -25,7 +25,7 @@ flowchart LR
     C --> D["4. Reverse Demasker\n(Restores Original Values & Downloads Restored File)"]
 ```
 
-1. **Upload Any Document or Image:** Drag and drop `.pdf` (both digital text-layer and scanned raster PDFs via built-in Tesseract.js OCR), `.docx`, `.txt`, `.csv`, `.md`, `.json`, `.yaml`, or images (`.png`, `.jpg`, `.webp`).
+1. **Upload Any Document or Image:** Drag and drop `.pdf` (both digital text-layer and scanned raster PDFs via built-in Tesseract.js OCR), `.docx`, `.udf` (UYAP Document Format), `.txt`, `.csv`, `.md`, `.json`, `.yaml`, or images (`.png`, `.jpg`, `.webp`).
 2. **Automatic & Manual Masking (100% in Browser):**
    - Replaces names, organizations, TCKN/SSN, passports, IBANs, credit cards, addresses, phone numbers, emails, API keys, passwords, and KVKK special-category fields with numbered tokens like `[PERSON_1]`, `[IBAN_1]`, `[ADDRESS_1]`.
    - Optionally enable **AI NER (BERT)** to run quantized Transformers (`@xenova/transformers`) inside a browser Web Worker for unstructured prose.

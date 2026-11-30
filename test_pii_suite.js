@@ -33,6 +33,29 @@ vm.runInNewContext(jsOutput, sandbox, { filename: 'pii-shield.service.js' });
 
 const { PiiShieldService } = mod.exports;
 
+// Compile udf-parser.ts as well
+const udfParserPath = path.join(__dirname, 'src/app/services/udf-parser.ts');
+const udfSource = fs.readFileSync(udfParserPath, 'utf8');
+const udfJs = ts.transpileModule(udfSource, {
+  compilerOptions: {
+    module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2020,
+    esModuleInterop: true
+  }
+}).outputText;
+const udfMod = { exports: {} };
+vm.runInNewContext(udfJs, {
+  module: udfMod,
+  exports: udfMod.exports,
+  require,
+  console,
+  process,
+  TextDecoder,
+  Uint8Array
+}, { filename: 'udf-parser.js' });
+const { parseUdfBuffer } = udfMod.exports;
+const JSZip = require('jszip');
+
 async function runTests() {
   let failures = 0;
   const assert = (cond, msg) => {
@@ -145,6 +168,37 @@ async function runTests() {
     'Demasker handles Markdown-escaped and space-separated tokens from AI outputs'
   );
   assert(demaskResult.restoredCount >= 2, `Restored token counter accurate (${demaskResult.restoredCount})`);
+
+  // 4. UYAP .udf Format Test (ZIP archive with content.xml + Raw XML fallback)
+  console.log('\n[UYAP .UDF FORMAT]');
+  const uyapPlainText = 'DAVACI: Mehmet Demir\nT.C. Kimlik No: 28491029384\nAdres: Atatürk Bulvarı, Çankaya Mahallesi No: 45, 06680 Çankaya / Ankara\nE-posta: mehmet.demir@hukuk.org.tr';
+  const uyapXml = `<?xml version="1.0" encoding="UTF-8"?>
+<template format_id="1.8">
+  <content><![CDATA[${uyapPlainText}]]></content>
+  <elements resolver="hvl-default">
+    <paragraph Alignment="0"><content startOffset="0" length="21" /></paragraph>
+    <paragraph Alignment="0"><content startOffset="21" length="27" /></paragraph>
+  </elements>
+</template>`;
+
+  const zip = new JSZip();
+  zip.file('content.xml', uyapXml);
+  zip.file('sign.sgn', 'synthetic-signature-bytes');
+  const udfZipBytes = await zip.generateAsync({ type: 'uint8array' });
+
+  const extractedFromZip = await parseUdfBuffer(udfZipBytes);
+  assert(extractedFromZip === uyapPlainText, 'Extracted exact UYAP text from zipped .udf (content.xml CDATA)');
+
+  const rawXmlBytes = new TextEncoder().encode(uyapXml);
+  const extractedFromRaw = await parseUdfBuffer(rawXmlBytes);
+  assert(extractedFromRaw === uyapPlainText, 'Extracted exact UYAP text from raw XML .udf fallback');
+
+  const svcUdf = new PiiShieldService();
+  svcUdf.resetDictionary();
+  const maskedUdf = await svcUdf.maskData(extractedFromZip, 'multi', false, false);
+  assert(!maskedUdf.includes('Mehmet Demir') && !maskedUdf.includes('28491029384') && !maskedUdf.includes('mehmet.demir@hukuk.org.tr'), 'PII inside .udf document masked cleanly');
+  const restoredUdf = svcUdf.demaskData(maskedUdf);
+  assert(restoredUdf === uyapPlainText, 'Lossless demasking on .udf extracted content');
 
   console.log(`\n========================================`);
   console.log(failures === 0 ? 'ALL TESTS PASSED!' : `${failures} TEST(S) FAILED!`);

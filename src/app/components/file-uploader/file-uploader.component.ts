@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import * as mammoth from 'mammoth';
 import * as pdfjsLib from 'pdfjs-dist';
 import { OcrService } from '../../services/ocr.service';
+import { parseUdfBuffer } from '../../services/udf-parser';
 
 try {
   const baseUri = typeof document !== 'undefined' ? document.baseURI : '/';
@@ -40,7 +41,7 @@ export interface ExtractedFileInfo {
 export class FileUploaderComponent implements OnDestroy {
   @Input() dropTitle = 'Drop document here or click to select';
   @Input() dropLoading = 'Reading file...';
-  @Input() dropTypes = 'PDF, DOCX, TXT, CSV, MD, JSON or Images (PNG, JPG, WebP)';
+  @Input() dropTypes = 'PDF, DOCX, UDF (UYAP), TXT, CSV, MD, JSON or Images (PNG, JPG, WebP)';
 
   @Output() textExtracted = new EventEmitter<string>();
   @Output() fileProcessed = new EventEmitter<ExtractedFileInfo>();
@@ -107,6 +108,11 @@ export class FileUploaderComponent implements OnDestroy {
         const result = await mammoth.extractRawText({ arrayBuffer: ab });
         this.emitText(file.name, ext, result.value || '');
 
+      } else if (ext === 'udf') {
+        const ab = await file.arrayBuffer();
+        const text = await parseUdfBuffer(ab);
+        this.emitText(file.name, ext, text);
+
       } else if (ext === 'pdf') {
         const text = await this.processPdf(await file.arrayBuffer());
         this.emitText(file.name, ext, text);
@@ -121,7 +127,7 @@ export class FileUploaderComponent implements OnDestroy {
         this.emitText(file.name, ext, ocrRes.text);
 
       } else {
-        throw new Error(`Unsupported file format (.${ext}). Supported: PDF, DOCX, TXT, CSV, MD, JSON, YAML, PNG, JPG, WebP.`);
+        throw new Error(`Unsupported file format (.${ext}). Supported: PDF, DOCX, UDF, TXT, CSV, MD, JSON, YAML, PNG, JPG, WebP.`);
       }
     } catch (err: any) {
       console.error('[FileUploader] Error:', err);
